@@ -183,19 +183,25 @@ function main() {
   writeFileSync(
     join(l1Dir, "packages", "comms", "index.d.ts"),
     `// Stub type declarations for @kovanica/comms
-export type ChainHead = any;
-export function deriveCommsId(...args: any[]): any;
-export function createRpcClient(...args: any[]): any;
-export function fetchChainHead(...args: any[]): any;
+export type ChainHead = { height: number; heightHex: string };
+export interface NetworkPreset {
+  id: string;
+  label: string;
+  rpcUrl: string;
+  chainId: number;
+}
+export function deriveCommsId(publicKey: any): string;
+export function createRpcClient(rpcUrl: string): any;
+export function fetchChainHead(client: any): Promise<ChainHead>;
 export const LOCAL_RPC_URL: string;
-export const NETWORK_PRESETS: any;
+export const NETWORK_PRESETS: NetworkPreset[];
 `,
   );
   writeFileSync(
     join(l1Dir, "packages", "signer", "index.d.ts"),
     `// Stub type declarations for @kovanica/signer
-export function encodeAddress(...args: any[]): any;
-export function keyFromHexSeed(...args: any[]): any;
+export function encodeAddress(publicKey: any): string;
+export function keyFromHexSeed(seedHex: string): Promise<{ publicKey: Uint8Array }>;
 `,
   );
   console.log(`[prepare-deps] Created typed stubs for @kovanica/comms and @kovanica/signer`);
