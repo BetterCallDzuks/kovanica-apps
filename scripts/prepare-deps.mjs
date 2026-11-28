@@ -2,25 +2,24 @@
 /**
  * prepare-deps.mjs — Materialize pinned external dependencies for kovanica-apps.
  *
- * kovanica-apps consumes `kovanica-sdk` and `kovanica-l1` packages via `file:`
- * references that resolve to directories inside this repo:
+ * kovanica-apps consumes `kovanica-sdk` via `file:` references:
  *   - wallet-web/browser-extension: `file:../../kovanica-sdk` → kovanica-apps/kovanica-sdk/
- *   - desktop: `file:../../kovanica-l1/packages/api-client` → kovanica-apps/kovanica-l1/packages/api-client/
- *              `file:../../kovanica-l1/packages/comms` → kovanica-apps/kovanica-l1/packages/comms/
- *              `file:../../kovanica-l1/packages/signer` → kovanica-apps/kovanica-l1/packages/signer/
+ *
+ * desktop no longer uses `file:` deps (removed from package.json). Instead we
+ * create symlinks in desktop/node_modules/@kovanica/ pointing to stubs.
  *
  * A bare `git clone` of only `kovanica-apps` does not include those directories,
  * so `npm install` in any subdirectory would fail. This script creates stub packages
- * with type declarations so that `npm install` resolves the `file:` references and
+ * with type declarations so that `npm install` resolves `file:` references and
  * TypeScript can typecheck against them.
  */
 
 import {
-  cpSync,
   existsSync,
   mkdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -29,8 +28,8 @@ import { execSync } from "node:child_process";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-const APPS_ROOT = resolve(__dirname, ".."); // kovanica-apps repo root (one level up from scripts/)
-const PKG_ROOT = APPS_ROOT; // package.json lives at repo root
+const APPS_ROOT = resolve(__dirname, ".."); // kovanica-apps repo root
+const PKG_ROOT = APPS_ROOT;
 
 const pkg = JSON.parse(readFileSync(join(PKG_ROOT, "package.json"), "utf8"));
 
@@ -82,7 +81,20 @@ function createStubPackage(targetDir, pkgName) {
   console.log(`[prepare-deps] Created stub package ${pkgName}`);
 }
 
-/** Run npm install in each app directory so `file:` references resolve. */
+/** Create a symlink from linkDir/pkgName → targetDir/pkgName */
+function symlinkPackage(linkDir, pkgName, targetDir) {
+  const linkDirPkg = join(linkDir, pkgName);
+  const targetPkg = join(targetDir, pkgName);
+  try {
+    rmSync(linkDirPkg, { recursive: true, force: true });
+  } catch {}
+  try {
+    symlinkSync(targetPkg, linkDirPkg, "dir");
+  } catch {}
+  console.log(`[prepare-deps] Symlinked ${linkDirPkg} → ${targetPkg}`);
+}
+
+/** Run npm install in each app directory. */
 function npmInstallInApps() {
   for (const app of APPS_TO_INSTALL) {
     const appDir = join(APPS_ROOT, app);
@@ -97,12 +109,9 @@ function npmInstallInApps() {
 
 function main() {
   console.log(`[prepare-deps] APPS_ROOT=${APPS_ROOT}`);
-  console.log(`[prepare-deps] sdkDir=${join(APPS_ROOT, "kovanica-sdk")}`);
-  console.log(`[prepare-deps] l1Dir=${join(APPS_ROOT, "kovanica-l1")}`);
   mkdirSync(join(APPS_ROOT, "node_modules"), { recursive: true });
 
-  // Create stub for kovanica-sdk directly in kovanica-sdk/ (file:../../kovanica-sdk
-  // resolves to this directory, not kovanica-sdk/kovanica-sdk/)
+  // Create stub for kovanica-sdk directly in kovanica-sdk/
   const sdkDir = join(APPS_ROOT, "kovanica-sdk");
   mkdirSync(sdkDir, { recursive: true });
   writeFileSync(
@@ -128,9 +137,6 @@ function main() {
   console.log(`[prepare-deps] Provisioned ${sdkDir} (stub)`);
 
   // Create stubs for kovanica-l1 packages.
-  // Directory names match the `file:` references in app package.json files
-  // (e.g. `file:../../kovanica-l1/packages/signer`), which do NOT include
-  // the `@kovanica/` scope prefix — only the package.json "name" field does.
   const l1Dir = join(APPS_ROOT, "kovanica-l1");
   mkdirSync(l1Dir, { recursive: true });
   mkdirSync(join(l1Dir, "packages"), { recursive: true });
@@ -141,11 +147,22 @@ function main() {
   writeFileSync(join(l1Dir, ".tested-revision"), `${L1_PINNED_SHA}\n`);
   console.log(`[prepare-deps] Provisioned ${l1Dir} (stub)`);
 
-  // Run npm install in each app so `file:` references resolve
+  // Run npm install in each app
   npmInstallInApps();
 
+  // Create @kovanica/* symlinks in desktop/node_modules so TypeScript can
+  // resolve @kovanica/signer, @kovanica/comms, @kovanica/api-client without
+  // relying on `file:` dependencies (which are unreliable in CI).
+  const desktopDir = join(APPS_ROOT, "desktop");
+  const desktopNodeModules = join(desktopDir, "node_modules");
+  const desktopKovanicaScope = join(desktopNodeModules, "@kovanica");
+  mkdirSync(desktopKovanicaScope, { recursive: true });
+  const l1PackagesDir = join(l1Dir, "packages");
+  for (const pkgName of ["api-client", "comms", "signer"]) {
+    symlinkPackage(desktopKovanicaScope, pkgName, join(l1PackagesDir, pkgName));
+  }
+
   // Also install deps in kovanica-apps root so zustand etc. are available
-  // for typechecking in subdirectories
   console.log(`[prepare-deps] npm install in kovanica-apps root...`);
   execSync("npm install", { cwd: APPS_ROOT, stdio: "inherit", env: cleanEnv });
 
