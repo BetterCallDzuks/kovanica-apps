@@ -29,9 +29,10 @@ import { execSync } from "node:child_process";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-const APPS_ROOT = resolve(__dirname, ".."); // kovanica-apps repo root
+const APPS_ROOT = resolve(__dirname, "../.."); // kovanica-apps repo root (parent of scripts/, sibling of kovanica-l1/)
+const PKG_ROOT = resolve(APPS_ROOT, "kovanica-apps"); // the actual checked-out repo directory
 
-const pkg = JSON.parse(readFileSync(join(APPS_ROOT, "package.json"), "utf8"));
+const pkg = JSON.parse(readFileSync(join(PKG_ROOT, "package.json"), "utf8"));
 
 const SDK_PINNED_SHA = pkg?.kovanicaSdk?.testedRevision;
 const L1_PINNED_SHA = pkg?.kovanicaL1?.testedRevision;
