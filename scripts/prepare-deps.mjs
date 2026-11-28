@@ -2,16 +2,11 @@
 /**
  * prepare-deps.mjs — Materialize pinned external dependencies for kovanica-apps.
  *
- * kovanica-apps consumes `kovanica-sdk` via `file:` references:
- *   - wallet-web/browser-extension: `file:../../kovanica-sdk` → kovanica-apps/kovanica-sdk/
- *
- * desktop no longer uses `file:` deps (removed from package.json). Instead we
- * create symlinks in desktop/node_modules/@kovanica/ pointing to stubs.
- *
- * A bare `git clone` of only `kovanica-apps` does not include those directories,
- * so `npm install` in any subdirectory would fail. This script creates stub packages
- * with type declarations so that `npm install` resolves `file:` references and
- * TypeScript can typecheck against them.
+ * kovanica-apps consumes `kovanica-sdk` and `kovanica-l1` packages. A bare
+ * `git clone` of only `kovanica-apps` does not include those directories,
+ * so `npm install` in any subdirectory would fail. This script creates stub
+ * packages with type declarations and symlinks them into each app's
+ * node_modules so TypeScript can typecheck against them.
  */
 
 import {
@@ -147,19 +142,24 @@ function main() {
   writeFileSync(join(l1Dir, ".tested-revision"), `${L1_PINNED_SHA}\n`);
   console.log(`[prepare-deps] Provisioned ${l1Dir} (stub)`);
 
-  // Run npm install in each app
+  // Run npm install in each app (no `file:` deps anymore)
   npmInstallInApps();
 
-  // Create @kovanica/* symlinks in desktop/node_modules so TypeScript can
-  // resolve @kovanica/signer, @kovanica/comms, @kovanica/api-client without
-  // relying on `file:` dependencies (which are unreliable in CI).
+  // Create @kovanica/* symlinks in desktop/node_modules pointing to stubs
   const desktopDir = join(APPS_ROOT, "desktop");
   const desktopNodeModules = join(desktopDir, "node_modules");
   const desktopKovanicaScope = join(desktopNodeModules, "@kovanica");
   mkdirSync(desktopKovanicaScope, { recursive: true });
   const l1PackagesDir = join(l1Dir, "packages");
   for (const pkgName of ["api-client", "comms", "signer"]) {
-    symlinkPackage(desktopKovanicaScope, pkgName, join(l1PackagesDir, pkgName));
+    symlinkPackage(desktopKovanicaScope, pkgName, l1PackagesDir);
+  }
+
+  // Create kovanica-sdk symlinks in wallet-web and browser-extension node_modules
+  for (const app of ["wallet-web", "browser-extension"]) {
+    const appNodeModules = join(APPS_ROOT, app, "node_modules");
+    mkdirSync(appNodeModules, { recursive: true });
+    symlinkPackage(appNodeModules, "kovanica-sdk", APPS_ROOT);
   }
 
   // Also install deps in kovanica-apps root so zustand etc. are available
