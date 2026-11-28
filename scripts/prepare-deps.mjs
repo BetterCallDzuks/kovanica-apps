@@ -29,7 +29,7 @@ import { execSync } from "node:child_process";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-const APPS_ROOT = resolve(__dirname, "../.."); // kovanica-apps repo root (parent of scripts/ and sibling of kovanica-l1/)
+const APPS_ROOT = resolve(__dirname, ".."); // kovanica-apps repo root
 
 const pkg = JSON.parse(readFileSync(join(APPS_ROOT, "package.json"), "utf8"));
 
