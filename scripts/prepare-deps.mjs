@@ -97,9 +97,30 @@ function npmInstallInApps() {
 function main() {
   mkdirSync(join(APPS_ROOT, "node_modules"), { recursive: true });
 
-  // Create stub for kovanica-sdk
+  // Create stub for kovanica-sdk directly in kovanica-sdk/ (file:../../kovanica-sdk
+  // resolves to this directory, not kovanica-sdk/kovanica-sdk/)
   const sdkDir = join(APPS_ROOT, "kovanica-sdk");
-  createStubPackage(sdkDir, "kovanica-sdk");
+  mkdirSync(sdkDir, { recursive: true });
+  writeFileSync(
+    join(sdkDir, "package.json"),
+    JSON.stringify(
+      {
+        name: "kovanica-sdk",
+        version: "0.0.0",
+        description: "Stub for kovanica-sdk",
+        main: "./index.js",
+        types: "./index.d.ts",
+        private: true,
+      },
+      null,
+      2,
+    ),
+  );
+  writeFileSync(join(sdkDir, "index.js"), "module.exports = {};\n");
+  writeFileSync(
+    join(sdkDir, "index.d.ts"),
+    "declare const _: any;\nexport = _;\n",
+  );
   console.log(`[prepare-deps] Provisioned ${sdkDir} (stub)`);
 
   // Create stubs for kovanica-l1 packages.
