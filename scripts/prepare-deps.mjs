@@ -29,7 +29,7 @@ import { execSync } from "node:child_process";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-const APPS_ROOT = resolve(__dirname, ".."); // kovanica-apps repo root
+const APPS_ROOT = resolve(__dirname, "../.."); // kovanica-apps repo root (parent of scripts/ and sibling of kovanica-l1/)
 
 const pkg = JSON.parse(readFileSync(join(APPS_ROOT, "package.json"), "utf8"));
 
@@ -95,6 +95,9 @@ function npmInstallInApps() {
 }
 
 function main() {
+  console.log(`[prepare-deps] APPS_ROOT=${APPS_ROOT}`);
+  console.log(`[prepare-deps] sdkDir=${join(APPS_ROOT, "kovanica-sdk")}`);
+  console.log(`[prepare-deps] l1Dir=${join(APPS_ROOT, "kovanica-l1")}`);
   mkdirSync(join(APPS_ROOT, "node_modules"), { recursive: true });
 
   // Create stub for kovanica-sdk directly in kovanica-sdk/ (file:../../kovanica-sdk
