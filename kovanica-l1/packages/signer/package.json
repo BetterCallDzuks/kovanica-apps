@@ -1,8 +1,0 @@
-{
-  "name": "signer",
-  "version": "0.0.0",
-  "description": "Stub for signer",
-  "main": "./index.js",
-  "types": "./index.d.ts",
-  "private": true
-}

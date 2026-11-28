@@ -1,8 +1,0 @@
-{
-  "name": "api-client",
-  "version": "0.0.0",
-  "description": "Stub for api-client",
-  "main": "./index.js",
-  "types": "./index.d.ts",
-  "private": true
-}

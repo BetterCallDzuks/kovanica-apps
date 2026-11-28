@@ -11,6 +11,10 @@ android-wallet/app/src/main/jniLibs/
 .vercel/
 **/.vercel/
 
+# Generated dependency stubs (created by scripts/prepare-deps.mjs)
+kovanica-sdk/
+kovanica-l1/
+
 # Android release signing material — never commit. See docs/android-release-build.md.
 *.jks
 *.keystore
