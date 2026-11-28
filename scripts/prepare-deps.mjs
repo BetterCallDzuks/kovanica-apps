@@ -29,8 +29,8 @@ import { execSync } from "node:child_process";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-const APPS_ROOT = resolve(__dirname, "../.."); // kovanica-apps repo root (parent of scripts/, sibling of kovanica-l1/)
-const PKG_ROOT = resolve(APPS_ROOT, "kovanica-apps"); // the actual checked-out repo directory
+const APPS_ROOT = resolve(__dirname, ".."); // kovanica-apps repo root (one level up from scripts/)
+const PKG_ROOT = APPS_ROOT; // package.json lives at repo root
 
 const pkg = JSON.parse(readFileSync(join(PKG_ROOT, "package.json"), "utf8"));
 
@@ -143,11 +143,6 @@ function main() {
 
   // Run npm install in each app so `file:` references resolve
   npmInstallInApps();
-
-  // Also install deps in kovanica-apps root so zustand etc. are available
-  // for typechecking in subdirectories
-  console.log(`[prepare-deps] npm install in kovanica-apps root...`);
-  execSync("npm install", { cwd: APPS_ROOT, stdio: "inherit", env: cleanEnv });
 
   // Also install deps in kovanica-apps root so zustand etc. are available
   // for typechecking in subdirectories
