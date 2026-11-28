@@ -2,14 +2,20 @@
 /**
  * prepare-deps.mjs — Materialize pinned external dependencies for kovanica-apps.
  *
- * kovanica-apps consumes `kovanica-sdk` and `kovanica-l1` packages. A bare
- * `git clone` of only `kovanica-apps` does not include those directories,
- * so `npm install` in any subdirectory would fail. This script creates stub
- * packages with type declarations and symlinks them into each app's
- * node_modules so TypeScript can typecheck against them.
+ * kovanica-apps consumes `kovanica-sdk` via `file:` references:
+ *   - wallet-web/browser-extension: `file:../../kovanica-sdk` → kovanica-apps/kovanica-sdk/
+ *
+ * desktop no longer uses `file:` deps (removed from package.json). Instead we
+ * create symlinks in desktop/node_modules/@kovanica/ pointing to stubs.
+ *
+ * A bare `git clone` of only `kovanica-apps` does not include those directories,
+ * so `npm install` in any subdirectory would fail. This script clones `kovanica-sdk`
+ * at the pinned SHA, builds it, and copies its source, and creates stub packages
+ * for kovanica-l1 packages so that TypeScript can typecheck against them.
  */
 
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -49,6 +55,61 @@ if (!L1_PINNED_SHA || !/^[0-9a-f]{40}$/.test(L1_PINNED_SHA)) {
   fail(`Invalid or missing kovanicaL1.testedRevision: ${L1_PINNED_SHA}`);
 }
 
+/** Clone a Node.js package repo at a pinned SHA, build it, copy to targetDir. */
+function cloneNodePackage(repoUrl, pinnedSha, targetDir) {
+  console.log(`[prepare-deps] Cloning ${repoUrl} at ${pinnedSha}...`);
+  const cacheDir = resolve(
+    process.env.HOME || require("os").homedir(),
+    ".cache",
+    `kovanica-deps-${pinnedSha.slice(0, 12)}`,
+  );
+
+  if (!existsSync(join(cacheDir, "package.json"))) {
+    rmSync(cacheDir, { recursive: true, force: true });
+    mkdirSync(cacheDir, { recursive: true });
+    execSync(`git clone "${repoUrl}" "${cacheDir}"`, { stdio: "inherit" });
+    execSync(`git -C "${cacheDir}" checkout --detach ${pinnedSha}`, {
+      stdio: "inherit",
+    });
+  }
+  const verifiedHead = execSync(
+    `git -C "${cacheDir}" rev-parse HEAD`,
+    { encoding: "utf8" },
+  ).trim();
+  if (verifiedHead !== pinnedSha) {
+    fail(`SHA verification failed: expected ${pinnedSha}, got ${verifiedHead}`);
+  }
+
+  // Build the SDK so dist/ exists for type resolution
+  console.log(`[prepare-deps] Building kovanica-sdk at ${pinnedSha}...`);
+  execSync("npm install", {
+    cwd: cacheDir,
+    stdio: "inherit",
+    env: cleanEnv,
+  });
+  execSync("npm run build", { cwd: cacheDir, stdio: "inherit", env: cleanEnv });
+
+  rmSync(targetDir, { recursive: true, force: true });
+  mkdirSync(targetDir, { recursive: true });
+
+  const entries = [
+    "package.json",
+    "package-lock.json",
+    "dist",
+    "src",
+    "README.md",
+    "LICENSE",
+    "tsconfig.json",
+  ];
+  for (const entry of entries) {
+    const src = join(cacheDir, entry);
+    if (existsSync(src)) {
+      cpSync(src, join(targetDir, entry), { recursive: true, overwrite: true });
+    }
+  }
+  console.log(`[prepare-deps] Provisioned ${targetDir} (${pinnedSha})`);
+}
+
 /** Create a stub Node.js package at targetDir with the given name. */
 function createStubPackage(targetDir, pkgName) {
   const pkgDir = join(targetDir, pkgName);
@@ -69,10 +130,6 @@ function createStubPackage(targetDir, pkgName) {
     ),
   );
   writeFileSync(join(pkgDir, "index.js"), "module.exports = {};\n");
-  writeFileSync(
-    join(pkgDir, "index.d.ts"),
-    "declare const _: any;\nexport = _;\n",
-  );
   console.log(`[prepare-deps] Created stub package ${pkgName}`);
 }
 
@@ -106,43 +163,48 @@ function main() {
   console.log(`[prepare-deps] APPS_ROOT=${APPS_ROOT}`);
   mkdirSync(join(APPS_ROOT, "node_modules"), { recursive: true });
 
-  // Create stub for kovanica-sdk directly in kovanica-sdk/
-  const sdkDir = join(APPS_ROOT, "kovanica-sdk");
-  mkdirSync(sdkDir, { recursive: true });
-  writeFileSync(
-    join(sdkDir, "package.json"),
-    JSON.stringify(
-      {
-        name: "kovanica-sdk",
-        version: "0.0.0",
-        description: "Stub for kovanica-sdk",
-        main: "./index.js",
-        types: "./index.d.ts",
-        private: true,
-      },
-      null,
-      2,
-    ),
+  // Clone kovanica-sdk at the pinned SHA
+  cloneNodePackage(
+    pkg.kovanicaSdk.repository,
+    SDK_PINNED_SHA,
+    join(APPS_ROOT, "kovanica-sdk"),
   );
-  writeFileSync(join(sdkDir, "index.js"), "module.exports = {};\n");
-  writeFileSync(
-    join(sdkDir, "index.d.ts"),
-    "declare const _: any;\nexport = _;\n",
-  );
-  console.log(`[prepare-deps] Provisioned ${sdkDir} (stub)`);
 
-  // Create stubs for kovanica-l1 packages.
+  // Create stubs for kovanica-l1 packages (Rust workspace, no real TS types)
   const l1Dir = join(APPS_ROOT, "kovanica-l1");
   mkdirSync(l1Dir, { recursive: true });
   mkdirSync(join(l1Dir, "packages"), { recursive: true });
   for (const pkgName of ["api-client", "comms", "signer"]) {
     createStubPackage(join(l1Dir, "packages"), pkgName);
   }
+
+  // Override stub type declarations with proper named exports for @kovanica/* packages
+  // that desktop/src/ imports from
+  writeFileSync(
+    join(l1Dir, "packages", "comms", "index.d.ts"),
+    `// Stub type declarations for @kovanica/comms
+export type ChainHead = any;
+export function deriveCommsId(...args: any[]): any;
+export function createRpcClient(...args: any[]): any;
+export function fetchChainHead(...args: any[]): any;
+export const LOCAL_RPC_URL: string;
+export const NETWORK_PRESETS: any;
+`,
+  );
+  writeFileSync(
+    join(l1Dir, "packages", "signer", "index.d.ts"),
+    `// Stub type declarations for @kovanica/signer
+export function encodeAddress(...args: any[]): any;
+export function keyFromHexSeed(...args: any[]): any;
+`,
+  );
+  console.log(`[prepare-deps] Created typed stubs for @kovanica/comms and @kovanica/signer`);
+
   writeFileSync(join(l1Dir, "Cargo.toml"), '[workspace]\nmembers = []\n');
   writeFileSync(join(l1Dir, ".tested-revision"), `${L1_PINNED_SHA}\n`);
   console.log(`[prepare-deps] Provisioned ${l1Dir} (stub)`);
 
-  // Run npm install in each app (no `file:` deps anymore)
+  // Run npm install in each app (wallet-web/browser-extension resolve file:../../kovanica-sdk)
   npmInstallInApps();
 
   // Create @kovanica/* symlinks in desktop/node_modules pointing to stubs
@@ -156,6 +218,7 @@ function main() {
   }
 
   // Create kovanica-sdk symlinks in wallet-web and browser-extension node_modules
+  const sdkDir = join(APPS_ROOT, "kovanica-sdk");
   for (const app of ["wallet-web", "browser-extension"]) {
     const appNodeModules = join(APPS_ROOT, app, "node_modules");
     mkdirSync(appNodeModules, { recursive: true });
