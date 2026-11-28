@@ -19,6 +19,7 @@
   "dependencies": {
     "@noble/hashes": "^2.0.1",
     "@scure/bip39": "^2.0.1",
+    "kovanica-sdk": "file:../../kovanica-sdk",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

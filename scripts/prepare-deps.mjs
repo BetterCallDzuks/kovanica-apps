@@ -107,6 +107,20 @@ function cloneNodePackage(repoUrl, pinnedSha, targetDir) {
       cpSync(src, join(targetDir, entry), { recursive: true, overwrite: true });
     }
   }
+
+  // Install production dependencies in targetDir so dist/ imports (@noble/hashes etc.) resolve
+  console.log(`[prepare-deps] Installing dependencies in ${targetDir}...`);
+  execSync("npm install", { cwd: targetDir, stdio: "inherit", env: cleanEnv });
+
+  // Create sibling symlink so file:../../kovanica-sdk in wallet-web and browser-extension resolves
+  const siblingSdkDir = resolve(APPS_ROOT, "..", "kovanica-sdk");
+  try {
+    if (!existsSync(siblingSdkDir)) {
+      symlinkSync(targetDir, siblingSdkDir, "dir");
+      console.log(`[prepare-deps] Symlinked sibling ${siblingSdkDir} → ${targetDir}`);
+    }
+  } catch {}
+
   console.log(`[prepare-deps] Provisioned ${targetDir} (${pinnedSha})`);
 }
 
@@ -179,10 +193,9 @@ function main() {
   }
 
   // Override stub type declarations with proper named exports for @kovanica/* packages
-  // that desktop/src/ imports from
-  writeFileSync(
-    join(l1Dir, "packages", "comms", "index.d.ts"),
-    `// Stub type declarations for @kovanica/comms
+  // that desktop/src/ imports from (both index.d.ts and src/index.ts for desktop tsconfig paths)
+  const commsDir = join(l1Dir, "packages", "comms");
+  const commsDts = `// Stub type declarations for @kovanica/comms
 export type ChainHead = { height: number; heightHex: string };
 export interface NetworkPreset {
   id: string;
@@ -190,21 +203,46 @@ export interface NetworkPreset {
   rpcUrl: string;
   chainId: number;
 }
-export function deriveCommsId(publicKey: any): string;
-export function createRpcClient(rpcUrl: string): any;
-export function fetchChainHead(client: any): Promise<ChainHead>;
+export function deriveCommsId(_publicKey: any): string;
+export function createRpcClient(_rpcUrl: string): any;
+export function fetchChainHead(_client: any): Promise<ChainHead>;
 export const LOCAL_RPC_URL: string;
 export const NETWORK_PRESETS: NetworkPreset[];
-`,
-  );
-  writeFileSync(
-    join(l1Dir, "packages", "signer", "index.d.ts"),
-    `// Stub type declarations for @kovanica/signer
-export function encodeAddress(publicKey: any): string;
-export function keyFromHexSeed(seedHex: string): Promise<{ publicKey: Uint8Array }>;
-`,
-  );
-  console.log(`[prepare-deps] Created typed stubs for @kovanica/comms and @kovanica/signer`);
+`;
+  const commsSrc = `export type ChainHead = { height: number; heightHex: string };
+export interface NetworkPreset {
+  id: string;
+  label: string;
+  rpcUrl: string;
+  chainId: number;
+}
+export function deriveCommsId(_publicKey: any): string { return ""; }
+export function createRpcClient(_rpcUrl: string): any { return {}; }
+export async function fetchChainHead(_client: any): Promise<ChainHead> { return { height: 0, heightHex: "0x0" }; }
+export const LOCAL_RPC_URL: string = "http://localhost:8545";
+export const NETWORK_PRESETS: NetworkPreset[] = [];
+`;
+  writeFileSync(join(commsDir, "index.d.ts"), commsDts);
+  mkdirSync(join(commsDir, "src"), { recursive: true });
+  writeFileSync(join(commsDir, "src", "index.ts"), commsSrc);
+
+  const signerDir = join(l1Dir, "packages", "signer");
+  const signerDts = `// Stub type declarations for @kovanica/signer
+export function encodeAddress(_publicKey: any): string;
+export function keyFromHexSeed(_seedHex: string): Promise<{ publicKey: Uint8Array }>;
+`;
+  const signerSrc = `export function encodeAddress(_publicKey: any): string { return ""; }
+export async function keyFromHexSeed(_seedHex: string): Promise<{ publicKey: Uint8Array }> { return { publicKey: new Uint8Array() }; }
+`;
+  writeFileSync(join(signerDir, "index.d.ts"), signerDts);
+  mkdirSync(join(signerDir, "src"), { recursive: true });
+  writeFileSync(join(signerDir, "src", "index.ts"), signerSrc);
+
+  const apiDir = join(l1Dir, "packages", "api-client");
+  mkdirSync(join(apiDir, "src"), { recursive: true });
+  writeFileSync(join(apiDir, "src", "index.ts"), "export {};\n");
+
+  console.log(`[prepare-deps] Created typed stubs for @kovanica/comms, @kovanica/signer, and @kovanica/api-client`);
 
   writeFileSync(join(l1Dir, "Cargo.toml"), '[workspace]\nmembers = []\n');
   writeFileSync(join(l1Dir, ".tested-revision"), `${L1_PINNED_SHA}\n`);

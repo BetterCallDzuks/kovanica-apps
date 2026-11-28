@@ -65,6 +65,7 @@
     "date-fns": "^4.0.0",
     "hash-wasm": "^4.13.0",
     "jose": "6.2.9",
+    "kovanica-sdk": "file:../../kovanica-sdk",
     "kysely": "^0.28.5",
     "lightningcss": "^1.28.0",
     "lucide-react": "^0.510.0",

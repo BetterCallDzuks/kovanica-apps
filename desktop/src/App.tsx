@@ -7,7 +7,7 @@ import {
   LOCAL_RPC_URL,
   NETWORK_PRESETS,
 } from "@kovanica/comms";
-import type { ChainHead } from "@kovanica/comms";
+import type { ChainHead, NetworkPreset } from "@kovanica/comms";
 import { encodeAddress, keyFromHexSeed } from "@kovanica/signer";
 
 /**
@@ -26,7 +26,7 @@ export function App() {
   const [headLoading, setHeadLoading] = useState(false);
 
   /** The preset whose endpoint matches the field, or null for a custom URL. */
-  const activePreset = NETWORK_PRESETS.find((preset) => preset.rpcUrl === rpcUrl.trim()) ?? null;
+  const activePreset = NETWORK_PRESETS.find((preset: NetworkPreset) => preset.rpcUrl === rpcUrl.trim()) ?? null;
 
   const loadIdentity = useCallback(async () => {
     setIdentityError(null);
@@ -98,7 +98,7 @@ export function App() {
       <section className="panel">
         <h2>Chain head</h2>
         <div className="network-switch" role="group" aria-label="Network">
-          {NETWORK_PRESETS.map((preset) => (
+          {NETWORK_PRESETS.map((preset: NetworkPreset) => (
             <button
               key={preset.id}
               type="button"
