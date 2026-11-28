@@ -144,6 +144,11 @@ function main() {
   // Run npm install in each app so `file:` references resolve
   npmInstallInApps();
 
+  // Also install deps in kovanica-apps root so zustand etc. are available
+  // for typechecking in subdirectories
+  console.log(`[prepare-deps] npm install in kovanica-apps root...`);
+  execSync("npm install", { cwd: APPS_ROOT, stdio: "inherit", env: cleanEnv });
+
   console.log("[prepare-deps] All dependencies provisioned successfully.");
 }
 

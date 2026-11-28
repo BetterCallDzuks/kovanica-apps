@@ -15,5 +15,8 @@
   "kovanicaL1": {
     "repository": "https://github.com/BetterCallDzuks/kovanica-l1",
     "testedRevision": "2bc79bdcca59c30605220fb78b1e98e989de2cbc"
+  },
+  "dependencies": {
+    "zustand": "^5.0.0"
   }
 }
