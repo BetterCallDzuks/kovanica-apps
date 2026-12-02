@@ -177,4 +177,10 @@ describe("window.kovanica Provider Bridge & Approval Flow", () => {
     expect(preview.feeEstimate?.baseFeePerByte).toBe("25");
     expect(preview.feeEstimate?.storageDepositDeltaAtoms).toBe("12800000");
   });
+
+  it("defaults fresh provider controllers to Testnet (Chain 2) until mainnet launch", () => {
+    const vault = new VaultManager(new MemoryStorageAdapter());
+    const controller = new KovanicaProviderController({ vault });
+    expect(controller.getChainId()).toBe(CHAIN_IDS.TESTNET);
+  });
 });
