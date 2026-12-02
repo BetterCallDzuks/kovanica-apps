@@ -2,7 +2,7 @@
 
 Android app `online.kovanica.node.android` ("Kovanica Node"). It tries to run a full node on **kovanica testnet** (chain ID 2, network tag `2-24cdb5fadd98b207`) on the device: outbound P2P, full header validation, and local chain storage. A minimal KVNC wallet can show a receive address and sign a send. Mining is not part of this app.
 
-The native code is built in CI from [KovanicaDAG/kovanica-l1](https://github.com/KovanicaDAG/kovanica-l1) at `fecc84cca95b8f0aef5d445999e0e7858e63f326`. This repository does not vendor that Rust workspace. Light-ffi stays in L1.
+The native code is built in CI from [BetterCallDzuks/kovanica-l1](https://github.com/BetterCallDzuks/kovanica-l1). This repository does not vendor that Rust workspace. Light-ffi stays in L1.
 
 ## Full node
 
@@ -16,7 +16,7 @@ The generated config sets:
 - `rpc_addr` `127.0.0.1` and `rpc_port` 8545
 - `run_validator` false
 - `[mining] enabled` false
-- `bootnodes` only `seed1.kovanica.online:8000`
+- `bootnodes` only `testnet.kovanica.online:8000` (canonical multi-seed bootstrap name; resolves to all active seed A records)
 - `dns_seeds` left empty
 - `emission_policy` `no-stake-82m`
 
