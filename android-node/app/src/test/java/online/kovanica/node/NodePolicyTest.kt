@@ -499,19 +499,20 @@ class NodePolicyTest {
     }
 
     @Test
-    fun bootstrapKeepsOnlyTheSeed1DnsName() {
+    fun bootstrapKeepsOnlyTheTestnetSeedDnsName() {
         val selected = Bootstrap.select(
             listOf(
+                "testnet.kovanica.online:8000",
+                "/dns4/testnet.kovanica.online/tcp/8000",
                 "seed1.kovanica.online:8000",
-                "/dns4/seed1.kovanica.online/tcp/8000",
                 "192.0.2.1:8000",
                 "/ip4/192.0.2.1/tcp/8000",
                 "other.example:8000",
                 "",
             ),
         )
-        assertEquals(listOf(Bootstrap.SEED1), selected)
-        assertEquals(listOf(Bootstrap.SEED1), Bootstrap.official())
+        assertEquals(listOf(Bootstrap.TESTNET_SEED), selected)
+        assertEquals(listOf(Bootstrap.TESTNET_SEED), Bootstrap.official())
         assertFalse(Bootstrap.official().any { it.contains("192.0.2.") })
     }
 
@@ -524,7 +525,7 @@ class NodePolicyTest {
         assertTrue(text.contains("run_validator = false"))
         assertTrue(text.contains("enabled = false"))
         assertTrue(text.contains("emission_policy = \"no-stake-82m\""))
-        assertTrue(text.contains("seed1.kovanica.online:8000"))
+        assertTrue(text.contains("testnet.kovanica.online:8000"))
         assertFalse(text.contains("0.0.0.0"))
         assertEquals(
             listOf("/usr/bin/kovanica-node", "--config", "/tmp/node.toml"),

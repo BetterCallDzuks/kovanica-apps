@@ -81,14 +81,14 @@ object Fallback {
     private fun light(reason: String) = Decision(fullMode = false, reason = reason)
 }
 
-/** Official kovanica testnet bootstrap, reduced to the seed1 DNS name. */
+/** Official kovanica testnet bootstrap, reduced to the canonical multi-seed DNS name. */
 object Bootstrap {
-    const val SEED1: String = "seed1.kovanica.online:8000"
+    const val TESTNET_SEED: String = "testnet.kovanica.online:8000"
 
     /**
-     * Keep only the seed1 DNS name. Drop IP literals and every other host.
-     * L1 docs at the pinned commit also name further seed hosts; those are
-     * not carried in this list.
+     * Keep only the canonical testnet DNS bootstrap name (which resolves to every
+     * active seed A record). Drop IP literals, retired single-host aliases, and
+     * every other host.
      */
     fun select(candidates: List<String>): List<String> {
         val kept = LinkedHashSet<String>()
@@ -96,17 +96,17 @@ object Bootstrap {
             val item = raw.trim()
             if (item.isEmpty()) continue
             if (isIpLiteral(item)) continue
-            if (isSeed1(item)) kept.add(SEED1)
+            if (isTestnetSeed(item)) kept.add(TESTNET_SEED)
         }
         if (kept.isEmpty() && candidates.isEmpty()) {
-            kept.add(SEED1)
+            kept.add(TESTNET_SEED)
         }
         return kept.toList()
     }
 
-    fun official(): List<String> = listOf(SEED1)
+    fun official(): List<String> = listOf(TESTNET_SEED)
 
-    private fun isSeed1(value: String): Boolean {
+    private fun isTestnetSeed(value: String): Boolean {
         val host = value
             .removePrefix("/dns4/")
             .removePrefix("/dns/")
@@ -114,7 +114,7 @@ object Bootstrap {
             .substringBefore(":")
             .trim()
             .lowercase()
-        return host == "seed1.kovanica.online"
+        return host == "testnet.kovanica.online"
     }
 
     private fun isIpLiteral(value: String): Boolean {
