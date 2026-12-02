@@ -7,9 +7,10 @@
         android:name="android.hardware.camera.any"
         android:required="false" />
     <application
+        android:allowBackup="false"
         android:label="Kovanica Lightnode"
         android:icon="@drawable/ic_kuna"
-        android:usesCleartextTraffic="true">
+        android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
             android:exported="true">

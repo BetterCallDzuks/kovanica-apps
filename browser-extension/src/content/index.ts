@@ -6,12 +6,27 @@ import {
   type ProviderResponseEnvelope,
 } from "../core/provider-protocol";
 
+function getTargetOrigin(): string | null {
+  const origin = window.location.origin;
+  if (!origin || origin === "null") {
+    return null;
+  }
+  return origin;
+}
+
 /**
  * MV3 Isolated-world content script bridging `window.kovanica` (MAIN world)
  * to the Kovanica background service worker.
  */
 window.addEventListener("message", (event: MessageEvent) => {
   if (event.source !== window || !event.data || typeof event.data !== "object") {
+    return;
+  }
+  const targetOrigin = getTargetOrigin();
+  if (!targetOrigin) {
+    return;
+  }
+  if (event.origin && event.origin !== targetOrigin) {
     return;
   }
   const msg = event.data as ProviderRequestEnvelope;
@@ -22,11 +37,14 @@ window.addEventListener("message", (event: MessageEvent) => {
   chrome.runtime.sendMessage(
     {
       type: "KOVANICA_DAPP_REQUEST",
-      origin: window.location.origin,
       method: msg.method,
       params: msg.params,
     },
     (response: { ok?: boolean; result?: unknown; error?: string } | undefined) => {
+      const replyOrigin = getTargetOrigin();
+      if (!replyOrigin) {
+        return;
+      }
       const lastError = chrome.runtime.lastError;
       const reply: ProviderResponseEnvelope = {
         channel: PROVIDER_CHANNEL,
@@ -38,7 +56,7 @@ window.addEventListener("message", (event: MessageEvent) => {
             ? { result: response.result }
             : { error: { code: 4001, message: response?.error ?? "Request failed" } }),
       };
-      window.postMessage(reply, window.location.origin || "*");
+      window.postMessage(reply, replyOrigin);
     },
   );
 });
@@ -47,11 +65,15 @@ chrome.runtime.onMessage.addListener((message: { type?: string; event?: Provider
   if (message?.type !== "KOVANICA_PROVIDER_EVENT" || !message.event) {
     return;
   }
+  const targetOrigin = getTargetOrigin();
+  if (!targetOrigin) {
+    return;
+  }
   const envelope: ProviderEventEnvelope = {
     channel: PROVIDER_CHANNEL,
     direction: "content-to-inpage-event",
     event: message.event,
     payload: message.payload,
   };
-  window.postMessage(envelope, window.location.origin || "*");
+  window.postMessage(envelope, targetOrigin);
 });

@@ -67,11 +67,16 @@ export interface PendingApprovalRequest {
 }
 
 interface InternalPendingApproval extends PendingApprovalRequest {
+  chainId: number;
   resolve: (value: unknown) => void;
   reject: (error: Error) => void;
 }
 
-export type ProviderEventBroadcaster = (event: ProviderEventName, payload: unknown) => void;
+export type ProviderEventBroadcaster = (
+  event: ProviderEventName,
+  payload: unknown,
+  targetOrigin?: string,
+) => void;
 export type ApprovalPromptHook = (req: PendingApprovalRequest) => void | Promise<void>;
 
 export class KovanicaProviderController {
@@ -117,15 +122,16 @@ export class KovanicaProviderController {
   }
 
   disconnectOrigin(origin: string): void {
-    if (this.connectedOrigins.delete(origin)) {
-      this.onBroadcast?.("accountsChanged", []);
-      this.onBroadcast?.("disconnect", { origin });
+    if (this.connectedOrigins.has(origin)) {
+      this.onBroadcast?.("accountsChanged", [], origin);
+      this.connectedOrigins.delete(origin);
+      this.onBroadcast?.("disconnect", { origin }, origin);
     }
   }
 
-  getActiveAddresses(): string[] {
+  getActiveAddresses(chainId: number = this.chainId): string[] {
     if (!this.vault.isUnlocked()) return [];
-    const accounts = this.vault.getAccounts(this.chainId);
+    const accounts = this.vault.getAccounts(chainId);
     const activeIdx = this.vault.getActiveAccountIndex();
     const active = accounts[activeIdx] ?? accounts[0];
     return active ? [active.address] : [];
@@ -191,6 +197,9 @@ export class KovanicaProviderController {
         return { disconnected: true };
 
       case "switchChain": {
+        if (!this.connectedOrigins.has(origin)) {
+          throw new Error(`Origin ${origin} is not connected. Call window.kovanica.connect() first.`);
+        }
         const targetChainId = Number(
           typeof params === "object" && params !== null && "chainId" in params
             ? (params as { chainId: number }).chainId
@@ -236,10 +245,11 @@ export class KovanicaProviderController {
     params: unknown,
   ): Promise<unknown> {
     const id = `req_${Date.now()}_${this.nextApprovalSeq++}`;
+    const frozenChainId = this.chainId;
     const preview = buildApprovalPreview({
       method,
       requestParams: params,
-      chainId: this.chainId,
+      chainId: frozenChainId,
     });
 
     return new Promise((resolve, reject) => {
@@ -249,6 +259,7 @@ export class KovanicaProviderController {
         method,
         params,
         preview,
+        chainId: frozenChainId,
         createdAt: Date.now(),
         resolve,
         reject,
@@ -283,7 +294,12 @@ export class KovanicaProviderController {
     }
 
     try {
-      const result = await this.executeApprovedMethod(entry.origin, entry.method, entry.params);
+      const result = await this.executeApprovedMethod(
+        entry.origin,
+        entry.method,
+        entry.params,
+        entry.chainId,
+      );
       entry.resolve(result);
     } catch (err) {
       entry.reject(err instanceof Error ? err : new Error(String(err)));
@@ -294,13 +310,14 @@ export class KovanicaProviderController {
     origin: string,
     method: ProviderMethod,
     params: unknown,
+    chainId: number,
   ): Promise<unknown> {
     if (method === "connect") {
       this.connectedOrigins.add(origin);
-      const accounts = this.getActiveAddresses();
-      this.onBroadcast?.("connect", { chainId: this.chainId, accounts });
-      this.onBroadcast?.("accountsChanged", accounts);
-      return { accounts, chainId: this.chainId };
+      const accounts = this.getActiveAddresses(chainId);
+      this.onBroadcast?.("connect", { chainId, accounts }, origin);
+      this.onBroadcast?.("accountsChanged", accounts, origin);
+      return { accounts, chainId };
     }
 
     return this.vault.withActiveKeypair(({ secretKey, publicKey }) => {
@@ -314,24 +331,24 @@ export class KovanicaProviderController {
         }
         case "signTransaction":
           return signDAppTransaction({
-            tx: params as DAppTransactionParams,
+            tx: { ...(params as DAppTransactionParams), chainId },
             privateKey: secretKey,
             publicKey,
-            chainId: this.chainId,
+            chainId,
           });
         case "signBatchTransaction":
           return signDAppBatchTransaction({
-            tx: params as DAppBatchTxParams,
+            tx: { ...(params as DAppBatchTxParams), chainId },
             privateKey: secretKey,
             publicKey,
-            chainId: this.chainId,
+            chainId,
           });
         case "signSponsoredTransaction":
           return signDAppSponsoredTransaction({
-            tx: params as DAppSponsoredTxParams,
+            tx: { ...(params as DAppSponsoredTxParams), chainId },
             privateKey: secretKey,
             publicKey,
-            chainId: this.chainId,
+            chainId,
           });
         case "registerSessionKey": {
           const input = params as {
@@ -340,12 +357,12 @@ export class KovanicaProviderController {
             fee: number | string;
           };
           const signed = signRegisterSessionKeyTransaction({
-            chainId: this.chainId,
+            chainId,
             senderPrivateKey: secretKey,
             senderPublicKey: publicKey,
             nonce: BigInt(input.nonce),
             fee: BigInt(input.fee),
-            policy: input.policy,
+            policy: { ...input.policy, chainId },
           });
           return {
             rawTxHex: signed.rawHex,
@@ -360,7 +377,7 @@ export class KovanicaProviderController {
             fee: number | string;
           };
           const signed = signRevokeSessionKeyTransaction({
-            chainId: this.chainId,
+            chainId,
             senderPrivateKey: secretKey,
             senderPublicKey: publicKey,
             nonce: BigInt(input.nonce),

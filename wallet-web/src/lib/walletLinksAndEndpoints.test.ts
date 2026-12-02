@@ -16,10 +16,13 @@ import {
   FALLBACK_RPC,
   LOCAL_NODE_RPC,
   PRESETS,
+  assertPublicServerRpcUrl,
+  assertRpcUrl,
   explorerBaseUrl,
   explorerTxUrl,
   presetById,
 } from "@/lib/networks";
+import { parseServerProxyHttp, parseServerProxyRpc } from "@/lib/rpcProxyValidation";
 import { WALLET_RPC_METHODS } from "@/lib/rpcMethods";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -227,5 +230,74 @@ describe("wallet-web endpoints, explorer helpers, ecosystem links & RPC allowlis
     for (const token of ["#09090b", "#121214", "#2a2a30", "#F2A900", "IBM Plex Sans", "IBM Plex Mono"]) {
       assert.equal(styles.includes(token), true, `Missing design token ${token}`);
     }
+  });
+
+  it("enforces strict SSRF allowlist and redirect=error on wallet-web server proxies", () => {
+    // Public HTTPS kovanica.online endpoints are allowed
+    for (const allowed of [
+      "https://kovanica.online/rpc",
+      "https://rpc.kovanica.online/rpc",
+      "https://rpc-testnet.kovanica.online/rpc",
+      "https://explorer.kovanica.online/api/logs",
+      "https://testnet.kovanica.online/explorer",
+    ]) {
+      assert.equal(assertPublicServerRpcUrl(allowed).protocol, "https:");
+      assert.equal(parseServerProxyHttp({ url: allowed }).url, allowed);
+      assert.equal(
+        parseServerProxyRpc({ rpcUrl: allowed, method: "kovanica_syncStatus", params: [] }).rpcUrl,
+        allowed,
+      );
+    }
+
+    // Loopback, localhost, RFC1918, link-local, non-HTTPS, non-443 ports, credentials, and foreign domains are rejected
+    for (const blocked of [
+      "http://127.0.0.1:8545",
+      "https://127.0.0.1:8545",
+      "http://localhost:8545",
+      "https://localhost",
+      "http://[::1]:8545",
+      "https://[::1]/rpc",
+      "http://10.0.0.1/rpc",
+      "https://10.0.0.1/rpc",
+      "http://172.16.0.1/rpc",
+      "https://172.31.255.254/rpc",
+      "http://192.168.1.10/rpc",
+      "https://192.168.1.10/rpc",
+      "http://169.254.169.254/latest/meta-data/",
+      "http://rpc.kovanica.online/rpc",
+      "https://rpc.kovanica.online:8545/rpc",
+      "https://user:pass@rpc.kovanica.online/rpc",
+      "https://evil-kovanica.online/rpc",
+      "https://kovanica.online.evil.com/rpc",
+      "https://..kovanica.online/rpc",
+    ]) {
+      assert.throws(() => assertPublicServerRpcUrl(blocked), `Expected server validator to reject ${blocked}`);
+      assert.throws(() => parseServerProxyHttp({ url: blocked }), `Expected parseServerProxyHttp to reject ${blocked}`);
+      assert.throws(
+        () => parseServerProxyRpc({ rpcUrl: blocked, method: "kovanica_syncStatus", params: [] }),
+        `Expected parseServerProxyRpc to reject ${blocked}`,
+      );
+    }
+
+    // Browser-side assertRpcUrl continues to allow local node loopback URLs
+    assert.equal(assertRpcUrl("http://127.0.0.1:8545").hostname, "127.0.0.1");
+
+    // Verify all three server proxy fetches disable redirects and use server proxy validators
+    const rpcFunctionsSource = readFileSync(
+      resolve(WALLET_WEB_ROOT, "src/services/rpc.functions.ts"),
+      "utf8",
+    );
+    assert.match(rpcFunctionsSource, /parseServerProxyRpc/);
+    assert.match(rpcFunctionsSource, /parseServerProxyHttp/);
+    const redirectMatches = rpcFunctionsSource.match(/redirect:\s*"error"/g) ?? [];
+    assert.equal(redirectMatches.length, 3, "Expected redirect: 'error' on all 3 server proxy fetch calls");
+
+    // Verify preview OAuth secret is read from env and not hardcoded
+    const previewSource = readFileSync(
+      resolve(WALLET_WEB_ROOT, "src/lib/auth/preview.ts"),
+      "utf8",
+    );
+    assert.match(previewSource, /process\.env\.GROK_PREVIEW_CLIENT_SECRET/);
+    assert.doesNotMatch(previewSource, /["'][0-9a-f]{64}["']/i);
   });
 });

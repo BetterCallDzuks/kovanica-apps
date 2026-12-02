@@ -179,7 +179,7 @@ export async function unwrapVaultPasswordWithPasskey(params: {
 
 /**
  * Browser WebAuthn adapter using `navigator.credentials` (ES256 / P-256, `alg: -7`).
- * Uses WebAuthn PRF extension when available, with deterministic credential-bound fallback.
+ * Requires the WebAuthn PRF extension and fails closed if PRF output is unavailable.
  */
 export function createBrowserWebAuthnAdapter(): WebAuthnAdapter {
   const prfSalt = new TextEncoder().encode("kovanica-wallet-vault-prf-v1");
@@ -233,9 +233,12 @@ export function createBrowserWebAuthnAdapter(): WebAuthnAdapter {
         prf?: { results?: { first?: ArrayBuffer } };
       };
       const prfFirst = ext?.prf?.results?.first;
-      const prfSecret = prfFirst
-        ? new Uint8Array(prfFirst)
-        : blake3(new Uint8Array([...new Uint8Array(cred.rawId), ...prfSalt]));
+      if (!prfFirst || prfFirst.byteLength === 0) {
+        throw new Error(
+          "WebAuthn PRF extension is required for Passkey vault unlock, but this authenticator/browser did not return PRF output. Use standard vault password unlock instead.",
+        );
+      }
+      const prfSecret = new Uint8Array(prfFirst);
 
       return {
         credentialId: bytesToHex(new Uint8Array(cred.rawId)),
@@ -276,9 +279,12 @@ export function createBrowserWebAuthnAdapter(): WebAuthnAdapter {
         prf?: { results?: { first?: ArrayBuffer } };
       };
       const prfFirst = ext?.prf?.results?.first;
-      const prfSecret = prfFirst
-        ? new Uint8Array(prfFirst)
-        : blake3(new Uint8Array([...rawId, ...prfSalt]));
+      if (!prfFirst || prfFirst.byteLength === 0) {
+        throw new Error(
+          "WebAuthn PRF extension is required for Passkey vault unlock, but this authenticator/browser did not return PRF output. Use standard vault password unlock instead.",
+        );
+      }
+      const prfSecret = new Uint8Array(prfFirst);
 
       return {
         credentialId,

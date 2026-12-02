@@ -11,9 +11,11 @@
         android:name="android.hardware.camera.any"
         android:required="false" />
     <application
+        android:allowBackup="false"
         android:label="Kovanica Wallet"
         android:icon="@drawable/ic_kuna"
-        android:usesCleartextTraffic="true">
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
             android:exported="true">
