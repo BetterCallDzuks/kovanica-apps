@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -292,12 +292,9 @@ describe("wallet-web endpoints, explorer helpers, ecosystem links & RPC allowlis
     const redirectMatches = rpcFunctionsSource.match(/redirect:\s*"error"/g) ?? [];
     assert.equal(redirectMatches.length, 3, "Expected redirect: 'error' on all 3 server proxy fetch calls");
 
-    // Verify preview OAuth secret is read from env and not hardcoded
-    const previewSource = readFileSync(
-      resolve(WALLET_WEB_ROOT, "src/lib/auth/preview.ts"),
-      "utf8",
-    );
-    assert.match(previewSource, /process\.env\.GROK_PREVIEW_CLIENT_SECRET/);
-    assert.doesNotMatch(previewSource, /["'][0-9a-f]{64}["']/i);
+    // Verify dead Grok OAuth preview, auth, and app-data scaffolds have been pruned
+    assert.equal(existsSync(resolve(WALLET_WEB_ROOT, "src/lib/auth/preview.ts")), false);
+    assert.equal(existsSync(resolve(WALLET_WEB_ROOT, "src/lib/auth")), false);
+    assert.equal(existsSync(resolve(WALLET_WEB_ROOT, "src/lib/app-data")), false);
   });
 });

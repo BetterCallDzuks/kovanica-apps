@@ -42,16 +42,6 @@ export default tseslint.config(
       globals: globals.node,
     },
   },
-  {
-    // `page.evaluate` callbacks in this script run in the browser, not Node.
-    files: ["scripts/browser-smoke.mjs"],
-    languageOptions: {
-      globals: {
-        ...globals.node,
-        ...globals.browser,
-      },
-    },
-  },
   // Must stay last: turns off stylistic rules that would fight Prettier.
   prettier,
 );
