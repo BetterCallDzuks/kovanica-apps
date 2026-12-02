@@ -33,7 +33,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: BetterCallDzuks/kovanica-sdk
-          ref: v0.10.0
+          ref: 44221f6d755e3b862d6f0faa93567fe93bc9613a
           path: kovanica-sdk
 
       - uses: actions/setup-node@v4
