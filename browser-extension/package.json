@@ -1,6 +1,6 @@
 {
   "name": "@kovanica/browser-extension",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "Kovanica (KVNC) MV3 Browser Extension Wallet with window.kovanica dApp provider",
