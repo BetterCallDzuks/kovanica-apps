@@ -17,8 +17,8 @@ data class NodeStartupConfig(
 /**
  * App-generated node config. RPC and the P2P listener stay on loopback.
  * The L1 default listener is all interfaces on port 8000; this file overrides
- * that so nothing off the device can dial in. Outbound dials still use the
- * seed1 DNS name.
+ * that so nothing off the device can dial in. Outbound dials use the canonical
+ * multi-seed DNS bootstrap name via `dns_seeds`.
  *
  * Mining stays off. `run_validator` is present and false. kovanica testnet
  * requires the no-stake emission policy or the process refuses to start.
@@ -76,7 +76,8 @@ object NodeConfigText {
             run_validator = false
             max_peers = 12
             $emission
-            bootnodes = [$boot]
+            dns_seeds = [$boot]
+            bootnodes = []
 
             $miningBlock
         """.trimIndent().trim() + "\n"

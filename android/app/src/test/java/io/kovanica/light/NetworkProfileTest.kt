@@ -15,7 +15,7 @@ class NetworkProfileTest {
 
     @Test
     fun theLiveTestnetHasAReachableFaucet() {
-        assertEquals("https://seed3.kovanica.online/faucet", Networks.TESTNET.faucetUrl)
+        assertEquals("https://faucet-testnet.kovanica.online/faucet", Networks.TESTNET.faucetUrl)
     }
 
     @Test

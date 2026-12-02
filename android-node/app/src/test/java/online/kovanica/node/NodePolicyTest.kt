@@ -525,7 +525,8 @@ class NodePolicyTest {
         assertTrue(text.contains("run_validator = false"))
         assertTrue(text.contains("enabled = false"))
         assertTrue(text.contains("emission_policy = \"no-stake-82m\""))
-        assertTrue(text.contains("testnet.kovanica.online:8000"))
+        assertTrue(text.contains("dns_seeds = [\"testnet.kovanica.online:8000\"]"))
+        assertTrue(text.contains("bootnodes = []"))
         assertFalse(text.contains("0.0.0.0"))
         assertEquals(
             listOf("/usr/bin/kovanica-node", "--config", "/tmp/node.toml"),
