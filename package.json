@@ -10,11 +10,11 @@
   },
   "kovanicaSdk": {
     "repository": "https://github.com/BetterCallDzuks/kovanica-sdk",
-    "testedRevision": "837b1d9c80a1e370070602335fa99823b08b22af"
+    "testedRevision": "44221f6d755e3b862d6f0faa93567fe93bc9613a"
   },
   "kovanicaL1": {
     "repository": "https://github.com/BetterCallDzuks/kovanica-l1",
-    "testedRevision": "2bc79bdcca59c30605220fb78b1e98e989de2cbc"
+    "testedRevision": "323eaa5a43e80a9a42143adf1e71981c583144fe"
   },
   "dependencies": {
     "zustand": "^5.0.0"
