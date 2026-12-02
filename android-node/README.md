@@ -16,8 +16,8 @@ The generated config sets:
 - `rpc_addr` `127.0.0.1` and `rpc_port` 8545
 - `run_validator` false
 - `[mining] enabled` false
-- `bootnodes` only `testnet.kovanica.online:8000` (canonical multi-seed bootstrap name; resolves to all active seed A records)
-- `dns_seeds` left empty
+- `dns_seeds` set to `["testnet.kovanica.online:8000"]` (canonical multi-seed DNS bootstrap name; resolves every active seed A record for failover)
+- `bootnodes` left empty (`[]`)
 - `emission_policy` `no-stake-82m`
 
 Official kovanica testnet genesis files from that L1 pin are copied into the data directory on first start (`genesis_validators.toml`, `funded_accounts.toml`, `founder_premine.hex`). No validator key is shipped. The process environment strips every `KOVANICA_*` variable, so no write token is injected.
@@ -71,6 +71,6 @@ Unit tests do not need the native libraries. CI (`.github/workflows/android-node
 - The full node has to cross-compile and stay within device RAM. If it does not, the app stays on the light profile and the reason is on screen. A failure that needs an L1 change is not patched here.
 - Header checks call `verify_pow_header_json` from the pinned FFI (the header format that carries a payout address). A rejection is shown as returned. L1 is not patched.
 - Write submission on the public RPC and on the local node stays auth-gated. This app does not disable that.
-- The inbound P2P port is loopback only. Outbound dials use the seed1 DNS name.
+- The inbound P2P port is loopback only. Outbound dials use `dns_seeds = ["testnet.kovanica.online:8000"]`.
 - There is no mining, payout-address, stake, validator, bond, delegate, or reward UI.
 - Emulator measurements are indicative. A physical device run is still required before treating RAM, heat, or battery as device truth. The emulator does not report battery drain.

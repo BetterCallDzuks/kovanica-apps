@@ -44,10 +44,7 @@ object Networks {
     val TESTNET: Network = Network(
         "testnet", "Testnet (chain 2)", ChainIds.TESTNET,
         "https://rpc-testnet.kovanica.online/rpc",
-        // The faucet answers `POST {"address": …}` on seed3 today;
-        // `faucet-testnet.kovanica.online` has no DNS record, so the Request
-        // faucet button would always fail on a fresh install.
-        "https://seed3.kovanica.online/faucet", enabled = true,
+        "https://faucet-testnet.kovanica.online/faucet", enabled = true,
     )
     val DEVNET: Network = Network(
         "devnet", "Devnet (chain 3)", ChainIds.DEVNET,
