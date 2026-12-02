@@ -113,6 +113,16 @@ export function presetById(id: PresetId): NetworkPreset {
 }
 
 const ALLOWED_HOSTS = new Set(["kovanica.online", "rpc.kovanica.online", "testnet.kovanica.online", "rpc-testnet.kovanica.online", "explorer.kovanica.online", "127.0.0.1", "localhost"]);
+const PUBLIC_SERVER_DOMAIN = "kovanica.online";
+const VALID_DNS_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+
+function isPublicKovanicaHost(host: string): boolean {
+  if (host === PUBLIC_SERVER_DOMAIN) return true;
+  if (!host.endsWith(`.${PUBLIC_SERVER_DOMAIN}`)) return false;
+  const prefix = host.slice(0, -(PUBLIC_SERVER_DOMAIN.length + 1));
+  if (!prefix) return false;
+  return prefix.split(".").every((label) => VALID_DNS_LABEL.test(label));
+}
 
 export function assertRpcUrl(raw: string): URL {
   let url: URL;
@@ -131,6 +141,35 @@ export function assertRpcUrl(raw: string): URL {
   if (port && !["80", "443", "8545"].includes(port)) throw new Error("RPC port is not allowed");
   if ((isPrivateHost(host)) && url.protocol !== "http:") {
     throw new Error("local node URLs use http");
+  }
+  return url;
+}
+
+/**
+ * Strict server-side RPC/indexer URL validator for SSRF defense.
+ * Allows ONLY HTTPS URLs on `kovanica.online` or `*.kovanica.online`,
+ * rejecting loopback, localhost, RFC1918 private IPs, non-HTTPS schemes,
+ * credentials, and non-443 ports.
+ */
+export function assertPublicServerRpcUrl(raw: string): URL {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new Error("Server proxy URL is not valid");
+  }
+  if (url.protocol !== "https:") {
+    throw new Error("Server proxy URL must use https");
+  }
+  if (url.username || url.password) {
+    throw new Error("Server proxy URL cannot contain credentials");
+  }
+  if (url.port && url.port !== "443") {
+    throw new Error("Server proxy port is not allowed");
+  }
+  const host = url.hostname.toLowerCase();
+  if (isPrivateHost(host) || !isPublicKovanicaHost(host)) {
+    throw new Error("Server proxy host must be kovanica.online or a subdomain");
   }
   return url;
 }

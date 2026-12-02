@@ -5,6 +5,11 @@ import {
   type KovanicaWsClient,
 } from "kovanica-sdk";
 import {
+  deriveTrustedSenderOrigin,
+  filterTabsForProviderEvent,
+  isTrustedInternalActionSender,
+} from "../core/background-auth";
+import {
   DEFAULT_NETWORKS,
   createRpcClient,
   createWsClient,
@@ -48,9 +53,23 @@ const tokenWatchlist = new TokenWatchlistManager(storage);
 let activeWsClient: KovanicaWsClient | null = null;
 let latestHeadHeight: number | null = null;
 
-function broadcastProviderEvent(event: ProviderEventName, payload: unknown): void {
+function broadcastProviderEvent(
+  event: ProviderEventName,
+  payload: unknown,
+  targetOrigin?: string,
+): void {
+  const connectedOrigins = providerController.getConnectedOrigins();
+  if (connectedOrigins.length === 0 && event !== "disconnect") {
+    return;
+  }
   chrome.tabs.query({}, (tabs) => {
-    for (const tab of tabs) {
+    const targetTabs = filterTabsForProviderEvent({
+      tabs,
+      event,
+      connectedOrigins,
+      targetOrigin,
+    });
+    for (const tab of targetTabs) {
       if (tab.id !== undefined) {
         chrome.tabs.sendMessage(
           tab.id,
@@ -135,7 +154,6 @@ async function scheduleAutoLockAlarm(): Promise<void> {
 
 interface BackgroundMessage {
   type: string;
-  origin?: string;
   method?: ProviderMethod;
   params?: unknown;
   payload?: Record<string, unknown>;
@@ -500,10 +518,20 @@ async function handlePopupAction(type: string, payload: Record<string, unknown> 
   }
 }
 
-chrome.runtime.onMessage.addListener((message: BackgroundMessage, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message: BackgroundMessage, sender, sendResponse) => {
+  if (sender.id !== chrome.runtime.id) {
+    sendResponse({ ok: false, error: "Unauthorized message sender" });
+    return false;
+  }
+
   if (message?.type === "KOVANICA_DAPP_REQUEST" && message.method) {
+    const origin = deriveTrustedSenderOrigin(sender);
+    if (!origin) {
+      sendResponse({ ok: false, error: "Missing or invalid sender origin" });
+      return false;
+    }
     providerController
-      .handleRequest(message.origin ?? "unknown", message.method, message.params)
+      .handleRequest(origin, message.method, message.params)
       .then((result) => sendResponse({ ok: true, result }))
       .catch((err) =>
         sendResponse({
@@ -515,6 +543,18 @@ chrome.runtime.onMessage.addListener((message: BackgroundMessage, _sender, sendR
   }
 
   if (message?.type) {
+    const extensionBaseUrl = chrome.runtime.getURL("");
+    if (
+      !isTrustedInternalActionSender({
+        actionType: message.type,
+        sender,
+        runtimeId: chrome.runtime.id,
+        extensionBaseUrl,
+      })
+    ) {
+      sendResponse({ ok: false, error: "Unauthorized internal wallet action sender" });
+      return false;
+    }
     handlePopupAction(message.type, message.payload)
       .then((result) => sendResponse({ ok: true, result }))
       .catch((err) =>

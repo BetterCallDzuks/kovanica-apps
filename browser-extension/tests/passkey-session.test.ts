@@ -9,6 +9,7 @@ import {
   verifyEd25519,
 } from "kovanica-sdk";
 import {
+  createBrowserWebAuthnAdapter,
   derivePasskeyTypedAddress,
   registerPasskeyForVault,
   unwrapVaultPasswordWithPasskey,
@@ -99,6 +100,111 @@ describe("Passkey / WebAuthn (Secp256r1WebAuthn) & Wave C Session Keys", () => {
         record: wrapped,
       }),
     ).rejects.toThrow();
+  });
+
+  it("fails closed in createBrowserWebAuthnAdapter when WebAuthn PRF output is absent or empty", async () => {
+    const rawId = new Uint8Array(16).fill(0x33).buffer;
+    const spki = new Uint8Array(91);
+    spki[26] = 0x04;
+    spki.fill(0x44, 27);
+
+    const makeCred = (extResult: Record<string, unknown>) =>
+      ({
+        rawId,
+        response: {
+          getPublicKey: () => spki.buffer,
+          authenticatorData: new Uint8Array(37).buffer,
+          signature: new Uint8Array(64).buffer,
+        },
+        getClientExtensionResults: () => extResult,
+      }) as unknown as PublicKeyCredential;
+
+    const originalNavigator = globalThis.navigator;
+    const setMockCredentials = (impl: {
+      create: () => Promise<PublicKeyCredential | null>;
+      get: () => Promise<PublicKeyCredential | null>;
+    }) => {
+      Object.defineProperty(globalThis, "navigator", {
+        configurable: true,
+        value: { credentials: impl },
+      });
+    };
+
+    try {
+      const adapter = createBrowserWebAuthnAdapter();
+      const challenge = new Uint8Array(32).fill(0x11);
+
+      // Missing PRF output on registration must fail closed (never derive from rawId)
+      setMockCredentials({
+        create: async () => makeCred({}),
+        get: async () => makeCred({}),
+      });
+      await expect(
+        adapter.createPasskey({ rpId: "kovanica.online", userName: "alice", challenge }),
+      ).rejects.toThrow(/PRF/i);
+
+      // Empty PRF output on registration must fail closed
+      setMockCredentials({
+        create: async () => makeCred({ prf: { results: { first: new ArrayBuffer(0) } } }),
+        get: async () => makeCred({ prf: { results: { first: new ArrayBuffer(0) } } }),
+      });
+      await expect(
+        adapter.createPasskey({ rpId: "kovanica.online", userName: "alice", challenge }),
+      ).rejects.toThrow(/PRF/i);
+
+      // Missing PRF output on assertion must fail closed
+      setMockCredentials({
+        create: async () => makeCred({}),
+        get: async () => makeCred({ prf: {} }),
+      });
+      await expect(
+        adapter.assertPasskey({
+          rpId: "kovanica.online",
+          credentialId: bytesToHex(new Uint8Array(rawId)),
+          challenge,
+        }),
+      ).rejects.toThrow(/PRF/i);
+
+      // Empty PRF output on assertion must fail closed
+      setMockCredentials({
+        create: async () => makeCred({}),
+        get: async () => makeCred({ prf: { results: { first: new ArrayBuffer(0) } } }),
+      });
+      await expect(
+        adapter.assertPasskey({
+          rpId: "kovanica.online",
+          credentialId: bytesToHex(new Uint8Array(rawId)),
+          challenge,
+        }),
+      ).rejects.toThrow(/PRF/i);
+
+      // Valid PRF bytes succeed on both createPasskey and assertPasskey
+      const expectedPrf = new Uint8Array(32).fill(0x7a);
+      setMockCredentials({
+        create: async () =>
+          makeCred({ prf: { results: { first: expectedPrf.slice().buffer } } }),
+        get: async () =>
+          makeCred({ prf: { results: { first: expectedPrf.slice().buffer } } }),
+      });
+      const created = await adapter.createPasskey({
+        rpId: "kovanica.online",
+        userName: "alice",
+        challenge,
+      });
+      expect(bytesToHex(created.prfSecret)).toBe(bytesToHex(expectedPrf));
+
+      const asserted = await adapter.assertPasskey({
+        rpId: "kovanica.online",
+        credentialId: created.credentialId,
+        challenge,
+      });
+      expect(bytesToHex(asserted.prfSecret)).toBe(bytesToHex(expectedPrf));
+    } finally {
+      Object.defineProperty(globalThis, "navigator", {
+        configurable: true,
+        value: originalNavigator,
+      });
+    }
   });
 
   it("builds & signs RegisterSessionKey / RevokeSessionKey txs and enforces session policies", () => {

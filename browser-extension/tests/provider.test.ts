@@ -8,6 +8,11 @@ import {
   verifyTransferTransactionSignature,
 } from "kovanica-sdk";
 import {
+  deriveTrustedSenderOrigin,
+  filterTabsForProviderEvent,
+  isTrustedInternalActionSender,
+} from "../src/core/background-auth";
+import {
   KovanicaProviderController,
   type PendingApprovalRequest,
   type ProviderEventName,
@@ -182,5 +187,197 @@ describe("window.kovanica Provider Bridge & Approval Flow", () => {
     const vault = new VaultManager(new MemoryStorageAdapter());
     const controller = new KovanicaProviderController({ vault });
     expect(controller.getChainId()).toBe(CHAIN_IDS.TESTNET);
+  });
+
+  it("rejects switchChain from unconnected origins and freezes chainId against mid-flight TOCTOU", async () => {
+    const storage = new MemoryStorageAdapter();
+    const vault = new VaultManager(storage);
+    await vault.createVault({
+      password: "ProviderToctouPassword!2026",
+      mnemonic: TEST_MNEMONIC,
+    });
+
+    const approvals: PendingApprovalRequest[] = [];
+    const controller = new KovanicaProviderController({
+      vault,
+      initialChainId: CHAIN_IDS.MAINNET,
+      onApprovalPrompt: (req) => {
+        approvals.push(req);
+      },
+    });
+
+    const origin = "https://dex.kovanica.online";
+    const attackerOrigin = "https://unconnected.example";
+
+    // Unconnected origin must not be allowed to switchChain
+    await expect(
+      controller.handleRequest(attackerOrigin, "switchChain", { chainId: CHAIN_IDS.TESTNET }),
+    ).rejects.toThrow(/not connected/);
+    expect(controller.getChainId()).toBe(CHAIN_IDS.MAINNET);
+
+    // Connect legitimate origin
+    const connectPromise = controller.handleRequest(origin, "connect");
+    await controller.resolveApproval(approvals.at(-1)!.id, true);
+    await connectPromise;
+
+    // Enqueue a mainnet transfer approval
+    const txPromise = controller.handleRequest(origin, "signTransaction", {
+      kind: "transfer",
+      to: RECIPIENT_PRO21,
+      amount: "1000000000",
+      nonce: 1,
+    });
+    const pending = approvals.at(-1)!;
+    expect(pending.preview.chainId).toBe(CHAIN_IDS.MAINNET);
+
+    // Switch chain mid-flight while the approval popup is open
+    await controller.handleRequest(origin, "switchChain", { chainId: CHAIN_IDS.TESTNET });
+    expect(controller.getChainId()).toBe(CHAIN_IDS.TESTNET);
+
+    // Approving the pending request must still sign with the frozen MAINNET chainId
+    await controller.resolveApproval(pending.id, true);
+    const signed = (await txPromise) as { rawTxHex: string };
+    const decodedMainnet = decodeSignedTransferTransaction(signed.rawTxHex, {
+      chainId: CHAIN_IDS.MAINNET,
+    });
+    expect(decodedMainnet.chainId).toBe(BigInt(CHAIN_IDS.MAINNET));
+    expect(verifyTransferTransactionSignature(decodedMainnet)).toBe(true);
+    const decodedTestnet = decodeSignedTransferTransaction(signed.rawTxHex, {
+      chainId: CHAIN_IDS.TESTNET,
+    });
+    expect(verifyTransferTransactionSignature(decodedTestnet)).toBe(false);
+  });
+
+  it("enforces background sender authentication, trusted origin derivation, and connected-tab event filtering", () => {
+    const runtimeId = "abcdefghijklmnop";
+    const extBase = `chrome-extension://${runtimeId}/`;
+
+    // Trusted origin derivation from sender metadata (never opaque or malformed)
+    expect(
+      deriveTrustedSenderOrigin({
+        origin: "https://dex.kovanica.online",
+        url: "https://dex.kovanica.online/swap",
+      }),
+    ).toBe("https://dex.kovanica.online");
+    expect(deriveTrustedSenderOrigin({ url: "https://app.kovanica.online/pool?id=1" })).toBe(
+      "https://app.kovanica.online",
+    );
+    expect(
+      deriveTrustedSenderOrigin({ origin: "null", url: "https://dex.kovanica.online/iframe" }),
+    ).toBeNull();
+    expect(deriveTrustedSenderOrigin({ url: "data:text/html,<script>alert(1)</script>" })).toBeNull();
+    expect(deriveTrustedSenderOrigin({})).toBeNull();
+
+    // Internal action sender checks
+    expect(
+      isTrustedInternalActionSender({
+        actionType: "WALLET_UNLOCK",
+        sender: { id: runtimeId, url: `${extBase}popup.html` },
+        runtimeId,
+        extensionBaseUrl: extBase,
+      }),
+    ).toBe(true);
+    expect(
+      isTrustedInternalActionSender({
+        actionType: "WALLET_UNLOCK",
+        sender: {
+          id: runtimeId,
+          url: "https://evil.example/page",
+          tab: { id: 1, url: "https://evil.example/page" },
+        },
+        runtimeId,
+        extensionBaseUrl: extBase,
+      }),
+    ).toBe(false);
+    expect(
+      isTrustedInternalActionSender({
+        actionType: "WALLET_SEND_TRANSFER",
+        sender: {
+          id: runtimeId,
+          url: `${extBase}approval.html?requestId=1`,
+          tab: { id: 2, url: `${extBase}approval.html?requestId=1` },
+        },
+        runtimeId,
+        extensionBaseUrl: extBase,
+      }),
+    ).toBe(false);
+    expect(
+      isTrustedInternalActionSender({
+        actionType: "WALLET_GET_STATE",
+        sender: { id: "foreign-extension-id", url: `${extBase}popup.html` },
+        runtimeId,
+        extensionBaseUrl: extBase,
+      }),
+    ).toBe(false);
+    expect(
+      isTrustedInternalActionSender({
+        actionType: "APPROVAL_RESOLVE",
+        sender: {
+          id: runtimeId,
+          url: `${extBase}approval.html?requestId=req_1`,
+          tab: { id: 9, url: `${extBase}approval.html?requestId=req_1` },
+          frameId: 0,
+        },
+        runtimeId,
+        extensionBaseUrl: extBase,
+      }),
+    ).toBe(true);
+    expect(
+      isTrustedInternalActionSender({
+        actionType: "APPROVAL_RESOLVE",
+        sender: {
+          id: runtimeId,
+          url: `${extBase}approval.html?requestId=req_1`,
+          tab: { id: 9, url: `${extBase}approval.html?requestId=req_1` },
+          frameId: 2,
+        },
+        runtimeId,
+        extensionBaseUrl: extBase,
+      }),
+    ).toBe(false);
+
+    // Tab filtering for provider broadcasts
+    const tabs = [
+      { id: 1, url: "https://dex.kovanica.online/swap" },
+      { id: 2, url: "https://unconnected.example/phish" },
+      { id: 3, url: "https://pool.kovanica.online/positions" },
+      { id: 4, url: undefined },
+      { id: 5, url: "about:blank" },
+    ];
+    const connectedOrigins = ["https://dex.kovanica.online"];
+
+    expect(
+      filterTabsForProviderEvent({
+        tabs,
+        event: "accountsChanged",
+        connectedOrigins,
+      }).map((t) => t.id),
+    ).toEqual([1]);
+
+    expect(
+      filterTabsForProviderEvent({
+        tabs,
+        event: "chainChanged",
+        connectedOrigins,
+      }).map((t) => t.id),
+    ).toEqual([1]);
+
+    expect(
+      filterTabsForProviderEvent({
+        tabs,
+        event: "connect",
+        connectedOrigins: ["https://dex.kovanica.online", "https://pool.kovanica.online"],
+        targetOrigin: "https://pool.kovanica.online",
+      }).map((t) => t.id),
+    ).toEqual([3]);
+
+    expect(
+      filterTabsForProviderEvent({
+        tabs,
+        event: "disconnect",
+        connectedOrigins: [],
+        targetOrigin: "https://dex.kovanica.online",
+      }).map((t) => t.id),
+    ).toEqual([1]);
   });
 });
