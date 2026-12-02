@@ -90,7 +90,7 @@ export class KovanicaProviderController {
     onApprovalPrompt?: ApprovalPromptHook;
   }) {
     this.vault = options.vault;
-    this.chainId = options.initialChainId ?? CHAIN_IDS.MAINNET;
+    this.chainId = options.initialChainId ?? CHAIN_IDS.TESTNET;
     this.onBroadcast = options.onBroadcast;
     this.onApprovalPrompt = options.onApprovalPrompt;
   }

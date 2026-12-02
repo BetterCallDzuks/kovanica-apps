@@ -81,7 +81,7 @@ const vault = new VaultManager(storage, () => {
 
 const providerController = new KovanicaProviderController({
   vault,
-  initialChainId: CHAIN_IDS.MAINNET,
+  initialChainId: CHAIN_IDS.TESTNET,
   onBroadcast: broadcastProviderEvent,
   onApprovalPrompt: openApprovalWindow,
 });
@@ -237,7 +237,7 @@ async function handlePopupAction(type: string, payload: Record<string, unknown> 
     }
 
     case "WALLET_SWITCH_NETWORK": {
-      providerController.setChainId(Number(payload.chainId ?? CHAIN_IDS.MAINNET));
+      providerController.setChainId(Number(payload.chainId ?? CHAIN_IDS.TESTNET));
       refreshWsSubscription();
       return { chainId: providerController.getChainId() };
     }
