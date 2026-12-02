@@ -23,14 +23,13 @@ npm install
 
 | Command | Description |
 |---------|-------------|
-| `npm run dev` | Start local Vite dev server on `0.0.0.0:8080` (`node scripts/with-app-env.mjs vite dev --host 0.0.0.0 --port 8080`) |
+| `npm run dev` | Start local Vite dev server on `0.0.0.0:8080` (`vite dev --host 0.0.0.0 --port 8080`) |
 | `npm run typecheck` | Run TypeScript typechecking (`tsc --noEmit`) |
 | `npm run lint` | Run ESLint across the workspace (`eslint .`) |
 | `npm test` | Run the Node/TSX unit test suite (`npx tsx --test ...`) across `src/core/*.test.ts` and `src/lib/**/*.test.ts` |
 | `npm run build` | Build production bundle and run DB migrations (`vite build && npm run db:migrate`) |
 | `npm run build:dev` | Build in development mode |
 | `npm run preview` | Preview the production build (`vite preview`) |
-| `npm run check:auth` | Verify authentication gate invariants (`node scripts/check-auth-invariant.mjs`) |
 | `npm run format` | Format files with Prettier (`prettier --write .`) |
 
 ---
