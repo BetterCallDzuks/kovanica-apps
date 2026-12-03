@@ -609,7 +609,7 @@ class MainActivity : Activity() {
                 val reason = error.message ?: error.toString()
                 val message = if (reason.contains("committee hash does not match")) {
                     "This node's committee does not match the sealed header (epoch $epoch). " +
-                        "If the node restarted with a different validator set, its older headers can no longer be verified."
+                        "If the node restarted with a different genesis or chain state, its older headers can no longer be verified."
                 } else {
                     reason
                 }

@@ -1409,11 +1409,11 @@ test("buildKeyInspectCommand builds shell-safe kovanica key inspect argv and dis
   });
 
   const explicitNoJson = buildKeyInspectCommand({
-    keyfilePath: "keys/validator.json",
+    keyfilePath: "keys/miner.json",
     json: false,
   });
-  assert.deepEqual(explicitNoJson.args, ["key", "inspect", "keys/validator.json"]);
-  assert.equal(explicitNoJson.display, "kovanica key inspect keys/validator.json");
+  assert.deepEqual(explicitNoJson.args, ["key", "inspect", "keys/miner.json"]);
+  assert.equal(explicitNoJson.display, "kovanica key inspect keys/miner.json");
 
   // Reject path traversal
   assert.throws(() => buildKeyInspectCommand({ keyfilePath: "../secret.json" }), /traversal/i);
