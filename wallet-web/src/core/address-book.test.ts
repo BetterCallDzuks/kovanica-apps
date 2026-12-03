@@ -170,7 +170,7 @@ describe("address book CRUD and search", () => {
   it("searches by label, address, and note case-insensitively and finds exact address", () => {
     let entries = addAddressBookEntry([], {
       id: "e1",
-      label: "Validator Ops",
+      label: "Seed Node Ops",
       address: MAINNET_A,
       note: "Berlin datacenter",
       now: 1000,

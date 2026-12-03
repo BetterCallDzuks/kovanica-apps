@@ -66,7 +66,7 @@ Tauri CLI 2.12.4 (the installed `@tauri-apps/cli`) builds the deb in `node-deskt
 The installed tree must contain only supervisor files under `/usr`. It must not contain:
 
 - a `kovanica-node` binary (`/usr/bin/kovanica-node` must be absent; the package name `kovanica-node` is not that binary)
-- a genesis file, chain database, `funded_accounts.toml`, validator seed, wallet, or key
+- a genesis file, chain database, `funded_accounts.toml`, seed node key, wallet, or key
 - anything under `/etc`, `/var`, or `/home`
 - a systemd unit, D-Bus service, or autostart entry
 
