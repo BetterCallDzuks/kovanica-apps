@@ -659,8 +659,8 @@ export function parseStratumHealthSummary(healthJson: unknown): StratumHealthSum
 }
 
 export const CANONICAL_NETWORK_TAGS: Readonly<Record<number, string>> = {
-  1: "1-f35df34c92001436",
-  2: "2-24cdb5fadd98b207",
+  1: "1-9b919beb41437b4e",
+  2: "2-cacc3b6fc60b798b",
 };
 
 export interface CanonicalNetworkTagVerification {
@@ -795,7 +795,7 @@ function readNonNegativeBigInt(
 
 /**
  * Parses `kovanica-faucet` `/health` style payloads into a normalized operator
- * summary. Validates the canonical Chain 2 testnet tag (`2-24cdb5fadd98b207`),
+ * summary. Validates the canonical Chain 2 testnet tag (`2-cacc3b6fc60b798b`),
  * enforces the optional `minBalanceAtoms` balance floor, and fails safe to
  * `status: "offline"` on null, primitive, or malformed inputs.
  */

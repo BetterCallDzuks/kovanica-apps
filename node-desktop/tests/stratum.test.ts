@@ -868,23 +868,23 @@ test("probeStratumUpstreamRpc measures kovanica_chainId reachability/latency and
 
 test("verifyCanonicalNetworkTag validates canonical mainnet and testnet tags", () => {
   assert.deepEqual(CANONICAL_NETWORK_TAGS, {
-    1: "1-f35df34c92001436",
-    2: "2-24cdb5fadd98b207",
+    1: "1-9b919beb41437b4e",
+    2: "2-cacc3b6fc60b798b",
   });
 
-  const mainnetOk = verifyCanonicalNetworkTag(1, "1-f35df34c92001436");
+  const mainnetOk = verifyCanonicalNetworkTag(1, "1-9b919beb41437b4e");
   assert.deepEqual(mainnetOk, {
     valid: true,
     chainId: 1,
-    expectedTag: "1-f35df34c92001436",
-    actualTag: "1-f35df34c92001436",
+    expectedTag: "1-9b919beb41437b4e",
+    actualTag: "1-9b919beb41437b4e",
     reason: null,
   });
 
-  const testnetHexOk = verifyCanonicalNetworkTag("0x2", "  2-24cdb5fadd98b207  ");
+  const testnetHexOk = verifyCanonicalNetworkTag("0x2", "  2-cacc3b6fc60b798b  ");
   assert.equal(testnetHexOk.valid, true);
   assert.equal(testnetHexOk.chainId, 2);
-  assert.equal(testnetHexOk.expectedTag, "2-24cdb5fadd98b207");
+  assert.equal(testnetHexOk.expectedTag, "2-cacc3b6fc60b798b");
   assert.equal(testnetHexOk.reason, null);
 
   const mismatch = verifyCanonicalNetworkTag("2", "2-0000000000000000");
@@ -899,7 +899,7 @@ test("verifyCanonicalNetworkTag validates canonical mainnet and testnet tags", (
   assert.equal(unknownChain.valid, false);
   assert.match(unknownChain.reason ?? "", /No canonical network tag/i);
 
-  const invalidChain = verifyCanonicalNetworkTag("invalid", "1-f35df34c92001436");
+  const invalidChain = verifyCanonicalNetworkTag("invalid", "1-9b919beb41437b4e");
   assert.equal(invalidChain.valid, false);
   assert.equal(invalidChain.chainId, null);
 });
@@ -1132,7 +1132,7 @@ test("parseSnapshotVerifyReport parses valid JSON output and fails closed on mal
     JSON.stringify({
       ok: true,
       chain_id: 2,
-      network_tag: "2-24cdb5fadd98b207",
+      network_tag: "2-cacc3b6fc60b798b",
       verified_files: 14,
       failed_checks: [],
       summary: "All 14 snapshot files verified.",
@@ -1141,7 +1141,7 @@ test("parseSnapshotVerifyReport parses valid JSON output and fails closed on mal
   assert.deepEqual(okReport, {
     ok: true,
     chainId: 2,
-    networkTag: "2-24cdb5fadd98b207",
+    networkTag: "2-cacc3b6fc60b798b",
     verifiedFiles: 14,
     failedChecks: [],
     summary: "All 14 snapshot files verified.",
@@ -1152,14 +1152,14 @@ test("parseSnapshotVerifyReport parses valid JSON output and fails closed on mal
     JSON.stringify({
       ok: false,
       chainId: "0x1",
-      networkTag: "1-f35df34c92001436",
+      networkTag: "1-9b919beb41437b4e",
       verifiedFiles: 5,
       failedChecks: ["manifest hash mismatch", "missing blocks.idx"],
     }),
   );
   assert.equal(failedReport.ok, false);
   assert.equal(failedReport.chainId, 1);
-  assert.equal(failedReport.networkTag, "1-f35df34c92001436");
+  assert.equal(failedReport.networkTag, "1-9b919beb41437b4e");
   assert.equal(failedReport.verifiedFiles, 5);
   assert.deepEqual(failedReport.failedChecks, ["manifest hash mismatch", "missing blocks.idx"]);
   assert.match(failedReport.summary, /manifest hash mismatch/);
@@ -1169,7 +1169,7 @@ test("parseSnapshotVerifyReport parses valid JSON output and fails closed on mal
     JSON.stringify({
       ok: true,
       chainId: 2,
-      networkTag: "2-24cdb5fadd98b207",
+      networkTag: "2-cacc3b6fc60b798b",
       verifiedFiles: 3,
       failedChecks: ["signature invalid"],
     }),
@@ -1195,7 +1195,7 @@ test("parseFaucetHealthSummary validates canonical Chain 2 tag, enforces minBala
     {
       status: "ok",
       chain_id: 2,
-      network_tag: "2-24cdb5fadd98b207",
+      network_tag: "2-cacc3b6fc60b798b",
       balance_atoms: "5000000000000",
       drips_succeeded: 42,
       rate_limited: 3,
@@ -1205,7 +1205,7 @@ test("parseFaucetHealthSummary validates canonical Chain 2 tag, enforces minBala
   assert.deepEqual(healthy, {
     status: "healthy",
     chainId: 2,
-    networkTag: "2-24cdb5fadd98b207",
+    networkTag: "2-cacc3b6fc60b798b",
     canonicalTestnetTagValid: true,
     balanceAtoms: 5_000_000_000_000n,
     dripsSucceeded: 42,
@@ -1218,7 +1218,7 @@ test("parseFaucetHealthSummary validates canonical Chain 2 tag, enforces minBala
     {
       status: "healthy",
       chainId: "0x2",
-      networkTag: "2-24cdb5fadd98b207",
+      networkTag: "2-cacc3b6fc60b798b",
       balanceAtoms: "250000000000",
       dripsSucceeded: 10,
       rateLimited: 1,
@@ -1251,7 +1251,7 @@ test("parseFaucetHealthSummary validates canonical Chain 2 tag, enforces minBala
   const wrongChain = parseFaucetHealthSummary({
     status: "ok",
     chain_id: 1,
-    network_tag: "1-f35df34c92001436",
+    network_tag: "1-9b919beb41437b4e",
     balance_atoms: "5000000000000",
   });
   assert.equal(wrongChain.status, "degraded");

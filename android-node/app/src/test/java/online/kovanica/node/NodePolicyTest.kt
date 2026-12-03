@@ -34,8 +34,8 @@ class NodePolicyTest {
         assertFalse(mainnet.allowed)
         assertEquals("kovanica mainnet", mainnet.networkName)
         assertTrue(mainnet.message.contains("kovanica mainnet"))
-        assertEquals("1-f35df34c92001436", ChainGuard.officialNetworkTag(ChainIds.MAINNET))
-        assertEquals("2-24cdb5fadd98b207", ChainGuard.officialNetworkTag(ChainIds.TESTNET))
+        assertEquals("1-9b919beb41437b4e", ChainGuard.officialNetworkTag(ChainIds.MAINNET))
+        assertEquals("2-cacc3b6fc60b798b", ChainGuard.officialNetworkTag(ChainIds.TESTNET))
         assertNull(ChainGuard.officialNetworkTag(ChainIds.DEVNET))
         for (id in listOf(4L, 5L, 0L, 99L)) {
             val decision = ChainGuard.evaluate(id)
@@ -49,16 +49,16 @@ class NodePolicyTest {
     @Test
     fun chainGuardValidatesPeerGenesisDigestsAgainstOfficialTags() {
         // Tag format: <chain_id>-<16 hex chars of genesis digest>
-        // Mainnet tag: 1-f35df34c92001436
-        // Testnet tag: 2-24cdb5fadd98b207
-        assertEquals("1-f35df34c92001436", ChainGuard.MAINNET_NETWORK_TAG)
-        assertEquals("2-24cdb5fadd98b207", ChainGuard.TESTNET_NETWORK_TAG)
+        // Mainnet tag: 1-9b919beb41437b4e
+        // Testnet tag: 2-cacc3b6fc60b798b
+        assertEquals("1-9b919beb41437b4e", ChainGuard.MAINNET_NETWORK_TAG)
+        assertEquals("2-cacc3b6fc60b798b", ChainGuard.TESTNET_NETWORK_TAG)
 
         // Peer network tag validation
-        assertTrue(ChainGuard.validatePeerNetworkTag(ChainIds.MAINNET, "1-f35df34c92001436"))
-        assertTrue(ChainGuard.validatePeerNetworkTag(ChainIds.TESTNET, "2-24cdb5fadd98b207"))
-        assertFalse(ChainGuard.validatePeerNetworkTag(ChainIds.MAINNET, "2-24cdb5fadd98b207"))
-        assertFalse(ChainGuard.validatePeerNetworkTag(ChainIds.TESTNET, "1-f35df34c92001436"))
+        assertTrue(ChainGuard.validatePeerNetworkTag(ChainIds.MAINNET, "1-9b919beb41437b4e"))
+        assertTrue(ChainGuard.validatePeerNetworkTag(ChainIds.TESTNET, "2-cacc3b6fc60b798b"))
+        assertFalse(ChainGuard.validatePeerNetworkTag(ChainIds.MAINNET, "2-cacc3b6fc60b798b"))
+        assertFalse(ChainGuard.validatePeerNetworkTag(ChainIds.TESTNET, "1-9b919beb41437b4e"))
         assertFalse(ChainGuard.validatePeerNetworkTag(ChainIds.DEVNET, "3-0000000000000000"))
 
         // Peer genesis digest validation (32 bytes hex = 64 characters)

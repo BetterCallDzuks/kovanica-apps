@@ -160,8 +160,8 @@ export async function rpcFetch(
 export const MAX_FALLBACK_RPC_URLS = 8;
 
 export const CANONICAL_NETWORK_TAGS: Readonly<Record<number, string>> = {
-  1: "1-f35df34c92001436",
-  2: "2-24cdb5fadd98b207",
+  1: "1-9b919beb41437b4e",
+  2: "2-cacc3b6fc60b798b",
 };
 
 export interface NetworkTagVerificationResult {

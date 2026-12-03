@@ -4,8 +4,8 @@ Web and desktop hybrid wallet for **Kovanica (KVNC)**, built with React 19, TanS
 
 - **Package**: `@kovanica/wallet-web` (`v0.2.0`)
 - **Supported networks**:
-  - Chain `1` — Mainnet (tag `1-f35df34c92001436`, read-only)
-  - Chain `2` — Testnet (tag `2-24cdb5fadd98b207`)
+  - Chain `1` — Mainnet (tag `1-9b919beb41437b4e`, read-only)
+  - Chain `2` — Testnet (tag `2-cacc3b6fc60b798b`)
   - Chain `3` — Devnet
 - **SDK integration**: Integrates `kovanica-sdk` **`v0.5.0`** (referenced via `"kovanica-sdk": "file:../../kovanica-sdk"` in `package.json`) for failover JSON-RPC transport, endpoint probing, transaction finality watching, fee buffering and mempool fee tiers, offline Ed25519 pre-broadcast self-verification, PRO-21 address inspection, typed contract facades, dry-run call simulation, receipt log decoding, and air-gapped transaction envelopes.
 

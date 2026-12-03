@@ -306,22 +306,22 @@ describe("single-POST JSON-RPC 2.0 batch health probe and network tag verificati
 
   it("verifies canonical network tags for mainnet and testnet (decimal and hex chain IDs)", () => {
     expect(CANONICAL_NETWORK_TAGS).toEqual({
-      1: "1-f35df34c92001436",
-      2: "2-24cdb5fadd98b207",
+      1: "1-9b919beb41437b4e",
+      2: "2-cacc3b6fc60b798b",
     });
 
-    const mainnetOk = verifyNetworkTagForChain(1, "1-f35df34c92001436");
+    const mainnetOk = verifyNetworkTagForChain(1, "1-9b919beb41437b4e");
     expect(mainnetOk).toEqual({
       valid: true,
       chainId: 1,
-      expectedTag: "1-f35df34c92001436",
-      actualTag: "1-f35df34c92001436",
+      expectedTag: "1-9b919beb41437b4e",
+      actualTag: "1-9b919beb41437b4e",
     });
 
-    const testnetHexOk = verifyNetworkTagForChain("0x2", "  2-24cdb5fadd98b207  ");
+    const testnetHexOk = verifyNetworkTagForChain("0x2", "  2-cacc3b6fc60b798b  ");
     expect(testnetHexOk.valid).toBe(true);
     expect(testnetHexOk.chainId).toBe(2);
-    expect(testnetHexOk.expectedTag).toBe("2-24cdb5fadd98b207");
+    expect(testnetHexOk.expectedTag).toBe("2-cacc3b6fc60b798b");
 
     const mismatch = verifyNetworkTagForChain("2", "2-deadbeefdeadbeef");
     expect(mismatch.valid).toBe(false);
@@ -335,7 +335,7 @@ describe("single-POST JSON-RPC 2.0 batch health probe and network tag verificati
     expect(unknownChain.valid).toBe(false);
     expect(unknownChain.reason).toMatch(/No canonical network tag/i);
 
-    const invalidChain = verifyNetworkTagForChain("not-a-chain", "1-f35df34c92001436");
+    const invalidChain = verifyNetworkTagForChain("not-a-chain", "1-9b919beb41437b4e");
     expect(invalidChain.valid).toBe(false);
     expect(invalidChain.chainId).toBeNull();
   });
@@ -470,7 +470,7 @@ describe("single-POST JSON-RPC 2.0 batch health probe and network tag verificati
         batchSupported: true,
         latencyMs: 42,
       },
-      "1-f35df34c92001436",
+      "1-9b919beb41437b4e",
     );
     expect(mainnetOk).toEqual({
       ready: true,
@@ -492,7 +492,7 @@ describe("single-POST JSON-RPC 2.0 batch health probe and network tag verificati
         batchSupported: true,
         latencyMs: 18,
       },
-      "2-24cdb5fadd98b207",
+      "2-cacc3b6fc60b798b",
     );
     expect(testnetHexOk.ready).toBe(true);
     expect(testnetHexOk.severity).toBe("ok");
@@ -543,7 +543,7 @@ describe("single-POST JSON-RPC 2.0 batch health probe and network tag verificati
         latencyMs: 120,
         error: "ECONNREFUSED https://ops:supersecret@legacy.example:8545 Bearer tok_999",
       },
-      "2-24cdb5fadd98b207",
+      "2-cacc3b6fc60b798b",
     );
     expect(failed.ready).toBe(false);
     expect(failed.severity).toBe("error");
@@ -569,7 +569,7 @@ describe("single-POST JSON-RPC 2.0 batch health probe and network tag verificati
           status: 200,
           headers: {
             "Content-Type": "application/json",
-            "X-Kovanica-Network-Tag": "  2-24cdb5fadd98b207  ",
+            "X-Kovanica-Network-Tag": "  2-cacc3b6fc60b798b  ",
             "X-Kovanica-Rpc-Version": "1.2.0",
             "X-Kovanica-Chain-Id": "2",
           },
@@ -578,7 +578,7 @@ describe("single-POST JSON-RPC 2.0 batch health probe and network tag verificati
 
     const probed = await probeRpcBatchHealth("https://rpc-testnet.kovanica.online:8545", mockFetch);
     expect(probed.ok).toBe(true);
-    expect(probed.networkTag).toBe("2-24cdb5fadd98b207");
+    expect(probed.networkTag).toBe("2-cacc3b6fc60b798b");
     expect(probed.rpcVersion).toBe("1.2.0");
     expect(probed.headerChainId).toBe("2");
 
@@ -602,7 +602,7 @@ describe("single-POST JSON-RPC 2.0 batch health probe and network tag verificati
     // Explicit networkTag parameter takes precedence over probed.networkTag
     const doctorOverride = formatNodeDoctorSummary(
       { ...probed, networkTag: "2-deadbeefdeadbeef" },
-      "2-24cdb5fadd98b207",
+      "2-cacc3b6fc60b798b",
     );
     expect(doctorOverride.ready).toBe(true);
     expect(doctorOverride.severity).toBe("ok");
@@ -722,7 +722,7 @@ describe("aggregateClusterReadiness", () => {
         severity: "warn",
         canonicalTagValid: false,
         warnings: [
-          "Missing network tag for chainId 2 (expected 2-24cdb5fadd98b207).",
+          "Missing network tag for chainId 2 (expected 2-cacc3b6fc60b798b).",
           "Shared upstream latency warning",
         ],
       },
@@ -749,7 +749,7 @@ describe("aggregateClusterReadiness", () => {
     expect(summary.ready).toBe(true);
     expect(summary.servicesChecked).toBe(4);
     expect(summary.alerts).toEqual([
-      "Missing network tag for chainId 2 (expected 2-24cdb5fadd98b207).",
+      "Missing network tag for chainId 2 (expected 2-cacc3b6fc60b798b).",
       "Shared upstream latency warning",
       "Indexer is lagging behind node head by 12 blocks (indexed=1188, head=1200).",
       "Stratum gateway is draining and not accepting new work.",
@@ -823,7 +823,7 @@ describe("parseLightnodeSyncSummary", () => {
       network_head_height: 4501,
       lag_headers: 1,
       verified_peers: 4,
-      network_tag: "2-24cdb5fadd98b207",
+      network_tag: "2-cacc3b6fc60b798b",
     });
 
     expect(summary).toEqual({
@@ -832,7 +832,7 @@ describe("parseLightnodeSyncSummary", () => {
       networkHeadHeight: 4501,
       lagHeaders: 1,
       verifiedPeers: 4,
-      networkTag: "2-24cdb5fadd98b207",
+      networkTag: "2-cacc3b6fc60b798b",
       alerts: [],
     });
   });
@@ -843,7 +843,7 @@ describe("parseLightnodeSyncSummary", () => {
       headerHeight: 4980,
       networkHeadHeight: 5000,
       verifiedPeers: 3,
-      networkTag: "2-24cdb5fadd98b207",
+      networkTag: "2-cacc3b6fc60b798b",
     });
     expect(catchingUp.syncState).toBe("catching_up");
     expect(catchingUp.lagHeaders).toBe(20);
@@ -855,7 +855,7 @@ describe("parseLightnodeSyncSummary", () => {
       headerHeight: 100,
       networkHeadHeight: 260,
       verifiedPeers: 0,
-      networkTag: "1-f35df34c92001436",
+      networkTag: "1-9b919beb41437b4e",
     });
     expect(stalledNoPeers.syncState).toBe("stalled");
     expect(stalledNoPeers.lagHeaders).toBe(160);
