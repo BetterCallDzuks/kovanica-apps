@@ -62,8 +62,8 @@ class NodePolicyTest {
         assertFalse(ChainGuard.validatePeerNetworkTag(ChainIds.DEVNET, "3-0000000000000000"))
 
         // Peer genesis digest validation (32 bytes hex = 64 characters)
-        val mainnetGenesisHex = "f35df34c92001436" + "ab".repeat(24)
-        val testnetGenesisHex = "24cdb5fadd98b207" + "cd".repeat(24)
+        val mainnetGenesisHex = "9b919beb41437b4e" + "ab".repeat(24)
+        val testnetGenesisHex = "cacc3b6fc60b798b" + "cd".repeat(24)
         val tamperedGenesisHex = "deadbeefcafebabe" + "00".repeat(24)
 
         assertTrue(ChainGuard.validatePeerGenesis(ChainIds.MAINNET, mainnetGenesisHex))
