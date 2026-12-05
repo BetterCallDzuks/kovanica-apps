@@ -62,7 +62,7 @@ The `.github/workflows/standalone-clone.yml` workflow verifies that a fresh clon
    - PRO-21 address-book checksum & chain-policy guard (`validateAddressBookEntry`), typed contract facade pre-checks (`NameRegistryClient`, `EscrowClient`, `HtlcClient`), and BLAKE3-checksummed air-gap envelopes (`exportAirgapTxEnvelope`, `importAirgapTxEnvelope`).
 
 2. **Desktop Console (`console-desktop`):**
-   - Single-POST JSON-RPC 2.0 batch health probe (`probeRpcBatchHealth`) with `X-Kovanica-Network-Tag`, `X-Kovanica-Rpc-Version`, and `X-Kovanica-Chain-Id` extraction and canonical tag verification (`1-f35df34c92001436`, `2-24cdb5fadd98b207`).
+   - Single-POST JSON-RPC 2.0 batch health probe (`probeRpcBatchHealth`) with `X-Kovanica-Network-Tag`, `X-Kovanica-Rpc-Version`, and `X-Kovanica-Chain-Id` extraction and canonical tag verification (`1-9b919beb41437b4e`, `2-cacc3b6fc60b798b`).
    - Operator summaries and health parsers: `formatNodeDoctorSummary`, `parseIndexerHealthSummary`, `parseLightnodeSyncSummary`, and `aggregateClusterReadiness` (`healthy` / `degraded` / `critical`).
 
 3. **Node Supervisor (`node-desktop`):**

@@ -1,6 +1,6 @@
-# Pre-funded accounts for kovanica testnet (chain ID 2)
+# Pre-funded accounts for Chain 2 Hybrid Testnet
 
 [[account]]
 # Faucet account (100,000 KVNC)
-address = "kvnck2559l6vnpcchmtkuf2eslmdtxc6wtfm9nf9zqqructs4336nla58y78mdag"
+address = "kvncd8urnhhje8tml3mnga6kfzx639wlwadrmskcs2lgwmwss5msxcf3ls5e7dag"
 balance = 100000000000000

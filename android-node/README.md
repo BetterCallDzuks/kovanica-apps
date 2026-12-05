@@ -1,6 +1,6 @@
 # Kovanica Node (Android proof of concept)
 
-Android app `online.kovanica.node.android` ("Kovanica Node"). It tries to run a full node on **kovanica testnet** (chain ID 2, network tag `2-24cdb5fadd98b207`) on the device: outbound P2P, full header validation, and local chain storage. A minimal KVNC wallet can show a receive address and sign a send. Mining is not part of this app.
+Android app `online.kovanica.node.android` ("Kovanica Node"). It tries to run a full node on **kovanica testnet** (chain ID 2, network tag `2-cacc3b6fc60b798b`) on the device: outbound P2P, full header validation, and local chain storage. A minimal KVNC wallet can show a receive address and sign a send. Mining is not part of this app.
 
 The native code is built in CI from [BetterCallDzuks/kovanica-l1](https://github.com/BetterCallDzuks/kovanica-l1). This repository does not vendor that Rust workspace. Light-ffi stays in L1.
 
@@ -42,7 +42,7 @@ Sync status on both modes: `syncing` when `/health` is 200 and `catchingUp` is t
 
 ## Chain guard
 
-The app reads `chain_id` from the node and compares it with the config. It allows kovanica testnet (chain ID 2, network tag `2-24cdb5fadd98b207`) and kovanica devnet (chain ID 3, including local single-node testing). It refuses kovanica mainnet (chain ID 1, network tag `1-f35df34c92001436`) and every other id, including the retired 1337, 4, and 5, with a screen that does not relabel them. This build always configures kovanica testnet.
+The app reads `chain_id` from the node and compares it with the config. It allows kovanica testnet (chain ID 2, network tag `2-cacc3b6fc60b798b`) and kovanica devnet (chain ID 3, including local single-node testing). It refuses kovanica mainnet (chain ID 1, network tag `1-9b919beb41437b4e`) and every other id, including the retired 1337, 4, and 5, with a screen that does not relabel them. This build always configures kovanica testnet.
 
 ## Wallet
 

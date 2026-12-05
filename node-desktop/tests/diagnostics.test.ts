@@ -18,7 +18,7 @@ test("buildEcosystemDiagnosticBundle produces versioned structured JSON with def
     nodeHealth: {
       state: "running",
       chainId: 2,
-      networkTag: "2-24cdb5fadd98b207",
+      networkTag: "2-cacc3b6fc60b798b",
       height: 987654n,
       peers: 11,
     },

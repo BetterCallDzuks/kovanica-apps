@@ -9,8 +9,8 @@ import io.kovanica.chain.ChainIds
  * accepted. Any other numeric id is refused and is not given a network name.
  */
 object ChainGuard {
-    const val MAINNET_NETWORK_TAG: String = "1-f35df34c92001436"
-    const val TESTNET_NETWORK_TAG: String = "2-24cdb5fadd98b207"
+    const val MAINNET_NETWORK_TAG: String = "1-9b919beb41437b4e"
+    const val TESTNET_NETWORK_TAG: String = "2-cacc3b6fc60b798b"
 
     data class Decision(
         val allowed: Boolean,
@@ -45,7 +45,7 @@ object ChainGuard {
     }
 
     /**
-     * Validates a peer's network tag (e.g. "1-f35df34c92001436" or "2-24cdb5fadd98b207").
+     * Validates a peer's network tag (e.g. "1-9b919beb41437b4e" or "2-cacc3b6fc60b798b").
      */
     fun validatePeerNetworkTag(chainId: Long, tag: String): Boolean {
         val expectedTag = officialNetworkTag(chainId) ?: return false
